@@ -1,0 +1,83 @@
+{% extends 'base.html' %}{% load i18n_extras %}
+{% block title %}{{ T.all_cards }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h2>{{ T.all_cards }} ({{ cards|length }})</h2>
+    <div class="page-head-actions">
+        <form method="get" class="filter-bar search-bar">
+            <label for="boxFilter">{{ T.filter_by_box }}:</label>
+            <select name="box" id="boxFilter" class="text-input" onchange="this.form.submit()">
+                <option value="">{{ T.all_boxes }}</option>
+                {% for b in user_boxes %}
+                <option value="{{ b.pk }}" {% if current_box and current_box.pk == b.pk %}selected{% endif %}>📦 {{ b.name }}</option>
+                {% endfor %}
+            </select>
+            <label for="cardSearch" class="visually-hidden">{{ T.search_cards }}</label>
+            <input type="search" name="q" id="cardSearch" class="text-input search-input"
+                   value="{{ query }}" placeholder="{{ T.search_placeholder }}"
+                   aria-label="{{ T.search_cards }}">
+            <button type="submit" class="btn-secondary btn-sm">🔎 {{ T.search_button }}</button>
+            {% if query %}<a href="{% url 'cards:list' %}{% if current_box %}?box={{ current_box.pk }}{% endif %}"
+               class="btn-secondary btn-sm">{{ T.clear_search }}</a>{% endif %}
+        </form>
+        <form method="post" action="{% url 'cards:fetch_pronunciations' %}" class="online-fetch-form">
+            {% csrf_token %}
+            {% if current_box %}<input type="hidden" name="box" value="{{ current_box.pk }}">{% endif %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn-secondary btn-sm"
+                    title="{{ T.online_fetch_hint }}">⬇️ {{ T.online_fetch_button }}</button>
+        </form>
+    </div>
+</div>
+<p class="hint field-hint online-fetch-hint">🌐 {{ T.online_fetch_hint }}</p>
+<div class="cards-list">
+    {% for c in cards %}
+    <div class="card-item {% if c.mastered_at %}is-mastered{% endif %}">
+        <div class="front">{{ c.front }}</div>
+        {% include 'cards/_pronunciation.html' with phonetic=c.front_phonetic audio=c.front_audio_urls %}
+        {% include 'cards/_audio_upload.html' with card=c side='front' accents=c.accents uploads=c.front_custom_uploads custom=c.front_custom_audio has_audio=c.front_audio_urls %}
+        <div class="back">{{ c.back }}</div>
+        {% include 'cards/_pronunciation.html' with phonetic=c.back_phonetic audio=c.back_audio_urls %}
+        {% include 'cards/_audio_upload.html' with card=c side='back' accents=c.accents uploads=c.back_custom_uploads custom=c.back_custom_audio has_audio=c.back_audio_urls %}
+        <details class="inline-edit card-edit-inline">
+            <summary>✏️ {{ T.edit_card }}</summary>
+            <form method="post" action="{% url 'cards:edit' c.id %}" class="inline-edit-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="form-group">
+                    <label for="edit-front-{{ c.id }}">{{ T.front_label }}</label>
+                    <textarea id="edit-front-{{ c.id }}" name="front" rows="2" required>{{ c.front }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-back-{{ c.id }}">{{ T.back_label }}</label>
+                    <textarea id="edit-back-{{ c.id }}" name="back" rows="2" required>{{ c.back }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-lang-{{ c.id }}">{{ T.card_language }}</label>
+                    <select id="edit-lang-{{ c.id }}" name="language" class="text-input">
+                        <option value="en" {% if c.language == 'en' %}selected{% endif %}>{{ T.lang_en }}</option>
+                        <option value="de" {% if c.language == 'de' %}selected{% endif %}>{{ T.lang_de }}</option>
+                        <option value="fa" {% if c.language == 'fa' %}selected{% endif %}>{{ T.lang_fa }}</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary btn-sm">{{ T.save_changes }}</button>
+            </form>
+        </details>
+        <div class="meta">
+            <div>
+                {% if c.leitner_box %}<span class="lbox-badge">📦 {{ c.leitner_box.name }}</span>{% endif %}
+                <span class="box-badge">{{ T.box }} {{ c.box }}</span>
+                {% if c.is_reverse %}<span class="reverse-badge">{{ T.reverse_badge }}</span>{% endif %}
+                {% if c.mastered_at %}<span class="master-badge">👑 {{ T.master_badge }}</span>{% endif %}
+            </div>
+            <a href="{% url 'cards:delete' c.id %}{% if current_box %}?next={% url 'cards:list' %}?box={{ current_box.pk }}{% endif %}"
+               onclick="return confirm('{{ T.confirm_delete }}')" class="del-link">{{ T.delete }}</a>
+        </div>
+        <div class="meta-row">
+            <span class="dt">{{ T.due_at }}: {{ c.due_at|fmt_dt:LANG }}</span>
+            {% if c.mastered_at %}<span class="dt">{{ T.mastered_at }}: {{ c.mastered_at|fmt_dt:LANG }}</span>{% endif %}
+        </div>
+    </div>
+    {% empty %}<p>{{ T.no_cards }}</p>{% endfor %}
+</div>
+{% endblock %}

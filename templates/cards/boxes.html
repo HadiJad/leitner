@@ -1,0 +1,117 @@
+{% extends 'base.html' %}{% load static i18n i18n_extras %}
+{% block title %}{{ T.boxes_title }}{% endblock %}
+{% block content %}
+{% if reminders %}
+<div class="toast-stack" id="toastStack" aria-live="polite">
+    {% for r in reminders %}
+    <div class="toast" data-toast>{{ r.text }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="page-head">
+    <h2>{{ T.boxes_title }}</h2>
+    <div class="page-head-actions">
+        <form method="post" action="{% url 'cards:fetch_pronunciations' %}" class="online-fetch-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn-secondary btn-sm"
+                    title="{{ T.online_fetch_hint }}">⬇️ {{ T.online_fetch_button }}</button>
+        </form>
+        <a href="{% url 'cards:box_create' %}" class="btn-primary btn-sm">+ {{ T.new_box }}</a>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat-card"><div class="stat-value">{{ total_boxes }}</div><div class="stat-label">📦 {{ T.total_boxes }}</div></div>
+    <div class="stat-card"><div class="stat-value">{{ total_cards }}</div><div class="stat-label">{{ T.total_cards }}</div></div>
+    <div class="stat-card accent"><div class="stat-value">{{ total_due }}</div><div class="stat-label">{{ T.ready_to_review }}</div></div>
+    <div class="stat-card"><div class="stat-value">{{ mastered }}</div><div class="stat-label">{{ T.mastered_count }}</div></div>
+</div>
+
+{% if box_rows|length == 0 %}
+    <div class="empty-state">
+        <h2>{{ T.no_boxes_yet }}</h2>
+        <a href="{% url 'cards:box_create' %}" class="btn-primary">+ {{ T.create_first_box }}</a>
+    </div>
+{% else %}
+    <div class="box-cards">
+        {% for row in box_rows %}
+        <div class="lbox {% if row.due %}has-due{% endif %}" data-lbox="{{ row.box.pk }}">
+            <div class="lbox-head">
+                <h3 class="lbox-name">{{ row.box.name }}</h3>
+                {% if row.due %}<span class="due-pill">{{ row.due }}</span>{% endif %}
+            </div>
+            <div class="lbox-stats">
+                <span>🗂 {{ row.total }} {{ T.cards_count }}</span>
+                <span>✅ {{ row.mastered }} {{ T.mastered_short }}</span>
+            </div>
+            <div class="lbox-actions">
+                <a href="{% url 'cards:box_detail' row.box.pk %}" class="btn-primary btn-sm">{{ T.open_box }}</a>
+                <a href="{% url 'cards:box_settings' row.box.pk %}" class="btn-secondary btn-sm" title="{{ T.box_settings }}">⚙ {{ T.box_settings }}</a>
+                <button type="button" class="btn-danger btn-sm"
+                        data-delete-open="{{ row.box.pk }}"
+                        data-name="{{ row.box.name }}"
+                        data-count="{{ row.total }}">
+                    🗑 {{ T.delete_box }}
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div id="deleteBoxDialog" class="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="deleteBoxTitle">
+    <div class="modal-box">
+        <h3 id="deleteBoxTitle" class="modal-title">🗑 {{ T.delete_box_title }}</h3>
+        <p class="modal-text" id="deleteBoxText"></p>
+        <div class="modal-actions">
+            <button type="button" class="btn-secondary" data-delete-cancel>{% trans "Cancel" %}</button>
+            <form method="post" id="deleteBoxForm">
+                {% csrf_token %}
+                <input type="hidden" name="box_id" id="deleteBoxId" value="">
+                <button type="submit" class="btn-danger">{% trans "Confirm" %}</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    // --- delete-box confirm modal (one shared dialog) ---
+    const dialog = document.getElementById('deleteBoxDialog');
+    const textEl = document.getElementById('deleteBoxText');
+    const idEl = document.getElementById('deleteBoxId');
+    const form = document.getElementById('deleteBoxForm');
+    const confirmText = {{ T.delete_box_confirm|escapejs }}; // "{name}" / "{count}"
+    document.querySelectorAll('[data-delete-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const name = btn.dataset.name;
+            const count = btn.dataset.count;
+            textEl.textContent = confirmText.replace('{name}', name).replace('{count}', count);
+            idEl.value = btn.dataset.deleteOpen;
+            dialog.classList.add('active');
+        });
+    });
+    const close = () => dialog.classList.remove('active');
+    dialog.querySelector('[data-delete-cancel]').addEventListener('click', close);
+    dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    form.addEventListener('submit', () => {
+        form.action = '/box/' + idEl.value + '/delete/';
+    });
+
+    // --- review-reminder pop-ups: show, auto-hide after 5 seconds ---
+    const toasts = document.querySelectorAll('[data-toast]');
+    toasts.forEach((t, i) => {
+        setTimeout(() => t.classList.add('show'), 200 + i * 350);
+        setTimeout(() => {
+            t.classList.remove('show');
+            setTimeout(() => t.remove(), 500);
+        }, 5000 + 200 + i * 350);
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,310 @@
+{% extends 'base.html' %}{% load i18n_extras %}
+{% block title %}{{ T.pronunciation_guide }}{% endblock %}
+{% block content %}
+<div class="guide-page">
+<p class="hint field-hint guide-audio-hint">🔊 {{ T.guide_audio_hint }}</p>
+{% if LANG == 'en' %}
+    <header class="guide-hero">
+        <span class="guide-kicker">🔊 {{ T.pronunciation_guide }}</span>
+        <h2>Read the sounds, not the spelling</h2>
+        <p>English and German spelling is not phonetic: the same letter can sound different in different words. This page explains the IPA symbols shown on your cards, the difference between American and British English, and the special sounds of German. All audio is stored on this server, so it works without internet.</p>
+    </header>
+
+    <section class="guide-card">
+        <h3>1. How to use the cards</h3>
+        <ul class="guide-list">
+            <li><strong>US</strong> and <strong>UK</strong> buttons play the American and British pronunciation of an English word.</li>
+            <li><strong>DE</strong> plays the German pronunciation. German cards have one standard pronunciation.</li>
+            <li><strong>Custom</strong> is an audio file uploaded by the card owner.</li>
+            <li>If no automatic audio appears, or you prefer another voice, open <strong>All Cards</strong> and upload your own MP3/WAV/OGG file under the side that needs it. It is stored on this server.</li>
+            <li>The text between slashes, such as <span class="phonetic-chip"><span class="phonetic-accent">US</span> /ˈæp.əl/</span>, is the IPA transcription. The mark <strong>ˈ</strong> shows the stressed syllable.</li>
+            <li>Only the side of the card written in the foreign language receives phonetics and audio. The Persian translation stays clean.</li>
+            <li>The stress mark is coloured on every card: <span class="phonetic-chip"><span class="phonetic-accent">US</span> /<span class="ipa-stress">ˈ</span>æp.əl/</span>. Primary stress is highlighted in the accent colour; secondary stress <span class="ipa-secondary">ˌ</span> is lighter.</li>
+        </ul>
+    </section>
+
+    <section class="guide-card">
+        <h3>2. English vowels</h3>
+        <p class="guide-note">American and British English use different symbols for several vowels. Learn the symbol, then listen to the word.</p>
+        <div class="guide-table-wrap">
+        <table class="guide-table">
+            <thead><tr><th>IPA</th><th>Example</th><th>How it sounds</th><th>US / UK</th></tr></thead>
+            <tbody>
+                <tr><td>/iː/</td><td>{{ "see"|guide_audio:"en" }}</td><td>long “ee”, like Persian «ای» but longer</td><td>same</td></tr>
+                <tr><td>/ɪ/</td><td>{{ "sit"|guide_audio:"en" }}</td><td>short, relaxed “i” between «ای» and «اِ»</td><td>same</td></tr>
+                <tr><td>/e/</td><td>{{ "bed"|guide_audio:"en" }}</td><td>short «اِ»</td><td>same</td></tr>
+                <tr><td>/æ/</td><td>{{ "cat"|guide_audio:"en" }}</td><td>open «اَ» with the mouth wide</td><td>US /æ/, UK often /ɑː/ in some words</td></tr>
+                <tr><td>/ɑː/</td><td>{{ "father"|guide_audio:"en" }}</td><td>long open «آ»</td><td>same</td></tr>
+                <tr><td>/ɒ/</td><td>{{ "hot"|guide_audio:"en" }}</td><td>short rounded «آ»</td><td>UK /ɒ/, US /ɑː/</td></tr>
+                <tr><td>/ɔː/</td><td>{{ "law"|guide_audio:"en" }}</td><td>long rounded «او»</td><td>same</td></tr>
+                <tr><td>/ʊ/</td><td>{{ "book"|guide_audio:"en" }}</td><td>short «او»</td><td>same</td></tr>
+                <tr><td>/uː/</td><td>{{ "food"|guide_audio:"en" }}</td><td>long «او»</td><td>same</td></tr>
+                <tr><td>/ʌ/</td><td>{{ "cup"|guide_audio:"en" }}</td><td>short, central «آ/اَ»</td><td>same</td></tr>
+                <tr><td>/ə/</td><td>{{ "about"|guide_audio:"en" }}</td><td>the weak “uh” in unstressed syllables</td><td>same</td></tr>
+                <tr><td>/ɜː/</td><td>{{ "bird"|guide_audio:"en" }}</td><td>long central «اِر» without a strong r</td><td>US has /ɝː/ with r</td></tr>
+                <tr><td>/eɪ/</td><td>{{ "day"|guide_audio:"en" }}</td><td>«اِی»</td><td>same</td></tr>
+                <tr><td>/aɪ/</td><td>{{ "my"|guide_audio:"en" }}</td><td>«آی»</td><td>same</td></tr>
+                <tr><td>/ɔɪ/</td><td>{{ "boy"|guide_audio:"en" }}</td><td>«اوی»</td><td>same</td></tr>
+                <tr><td>/aʊ/</td><td>{{ "now"|guide_audio:"en" }}</td><td>«آو»</td><td>same</td></tr>
+                <tr><td>/əʊ/</td><td>{{ "go"|guide_audio:"en" }}</td><td>«اُو»</td><td>UK /əʊ/, US /oʊ/</td></tr>
+                <tr><td>/ɪə/</td><td>{{ "near"|guide_audio:"en" }}</td><td>«ای+اِ»</td><td>UK; US often /ɪr/</td></tr>
+                <tr><td>/eə/</td><td>{{ "hair"|guide_audio:"en" }}</td><td>«اِ+اِ»</td><td>UK; US often /er/</td></tr>
+                <tr><td>/ʊə/</td><td>{{ "tour"|guide_audio:"en" }}</td><td>«او+اِ»</td><td>UK; US often /ʊr/</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="guide-card">
+        <h3>3. English consonants that need care</h3>
+        <div class="guide-table-wrap">
+        <table class="guide-table">
+            <thead><tr><th>IPA</th><th>Example</th><th>Tip</th></tr></thead>
+            <tbody>
+                <tr><td>/θ/</td><td>{{ "think"|guide_audio:"en" }}</td><td>Put the tongue tip between the teeth and blow air. Not «س» or «ت».</td></tr>
+                <tr><td>/ð/</td><td>{{ "this"|guide_audio:"en" }}</td><td>Same tongue position as /θ/, but with voice. Not «ز» or «د».</td></tr>
+                <tr><td>/ʃ/</td><td>{{ "ship"|guide_audio:"en" }}</td><td>Like «ش».</td></tr>
+                <tr><td>/ʒ/</td><td>{{ "measure"|guide_audio:"en" }}</td><td>Like the «ژ» in «ژاله».</td></tr>
+                <tr><td>/tʃ/</td><td>{{ "chair"|guide_audio:"en" }}</td><td>Like «چ».</td></tr>
+                <tr><td>/dʒ/</td><td>{{ "job"|guide_audio:"en" }}</td><td>Like «ج».</td></tr>
+                <tr><td>/ŋ/</td><td>{{ "sing"|guide_audio:"en" }}</td><td>Nasal sound at the back of the mouth; no hard «گ» at the end.</td></tr>
+                <tr><td>/w/</td><td>{{ "we"|guide_audio:"en" }}</td><td>Round the lips, then open quickly. Different from /v/.</td></tr>
+                <tr><td>/v/</td><td>{{ "very"|guide_audio:"en" }}</td><td>Top teeth touch the lower lip and the voice buzzes.</td></tr>
+                <tr><td>/r/</td><td>{{ "red"|guide_audio:"en" }}</td><td>US: curl the tongue without touching the roof. UK: softer, often silent before a consonant.</td></tr>
+                <tr><td>/l/</td><td>{{ "light"|guide_audio:"en" }}</td><td>Clear «ل» at the start; darker, heavier «ل» at the end of a word.</td></tr>
+                <tr><td>/h/</td><td>{{ "hot"|guide_audio:"en" }}</td><td>A real breath of air, like «ه». Do not drop it.</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="guide-card">
+        <h3>4. American vs British: the main differences</h3>
+        <ul class="guide-list">
+            <li><strong>The letter R:</strong> American English pronounces /r/ in <em>{{ "car"|guide_audio_compact:"en" }}</em>, <em>{{ "bird"|guide_audio_compact:"en" }}</em>, <em>{{ "teacher"|guide_audio_compact:"en" }}</em>. British English usually drops it at the end of a syllable: /kɑː/, /bɜːd/, /ˈtiː.tʃə/.</li>
+            <li><strong>/æ/ vs /ɑː/:</strong> US <em>{{ "ask"|guide_audio_compact:"en" }}</em> /æsk/ can sound like UK <em>{{ "ask"|guide_audio_compact:"en" }}</em> /ɑːsk/. US <em>{{ "dance"|guide_audio_compact:"en" }}</em> /dæns/, UK /dɑːns/.</li>
+            <li><strong>/ɒ/ vs /ɑː/:</strong> US <em>{{ "hot"|guide_audio_compact:"en" }}</em> /hɑːt/, UK /hɒt/; US <em>{{ "box"|guide_audio_compact:"en" }}</em> /bɑːks/, UK /bɒks/.</li>
+            <li><strong>/oʊ/ vs /əʊ/:</strong> US <em>{{ "go"|guide_audio_compact:"en" }}</em> /ɡoʊ/, UK /ɡəʊ/.</li>
+            <li><strong>T between vowels:</strong> US often turns /t/ into a quick /d/-like flap: <em>{{ "water"|guide_audio_compact:"en" }}</em> /ˈwɔː.t̬ɚ/, <em>{{ "better"|guide_audio_compact:"en" }}</em> /ˈbe.t̬ɚ/. UK keeps a clear /t/.</li>
+            <li><strong>Vowel + r:</strong> US <em>{{ "near"|guide_audio_compact:"en" }}</em> /nɪr/, UK /nɪə/; US <em>{{ "hair"|guide_audio_compact:"en" }}</em> /her/, UK /heə/.</li>
+        </ul>
+        <p class="guide-note">The two audio buttons on an English card let you compare both accents. Neither accent is “wrong”; choose one model and stay consistent.</p>
+    </section>
+
+    <section class="guide-card">
+        <h3>5. Syllables and stress</h3>
+        <ul class="guide-list">
+            <li>A word has one strongest syllable. The IPA mark <strong>ˈ</strong> comes before it: <em>{{ "teacher"|guide_audio_compact:"en" }}</em> /ˈtiː.tʃər/, <em>{{ "begin"|guide_audio_compact:"en" }}</em> /bɪˈɡɪn/.</li>
+            <li>The schwa <strong>/ə/</strong> is the most common weak vowel: <em>{{ "about"|guide_audio_compact:"en" }}</em> /əˈbaʊt/, <em>{{ "teacher"|guide_audio_compact:"en" }}</em> /ˈtiː.tʃər/.</li>
+            <li>Long words often have a secondary stress mark <strong>ˌ</strong>: <em>{{ "information"|guide_audio_compact:"en" }}</em> /ˌɪn.fəˈmeɪ.ʃən/.</li>
+            <li>Stress can change meaning: <em>{{ "REcord|record"|guide_audio_compact:"en" }}</em> (noun) vs <em>{{ "reCORD|record"|guide_audio_compact:"en" }}</em> (verb).</li>
+            <li>On your cards the primary stress <span class="ipa-stress">ˈ</span> is highlighted in the accent colour and the secondary stress <span class="ipa-secondary">ˌ</span> in a lighter tone, so the rhythm is visible at a glance.</li>
+        </ul>
+    </section>
+
+    <section class="guide-card">
+        <h3>6. German sounds</h3>
+        <div class="guide-table-wrap">
+        <table class="guide-table">
+            <thead><tr><th>Spelling</th><th>IPA</th><th>Example</th><th>Tip</th></tr></thead>
+            <tbody>
+                <tr><td>ä</td><td>/ɛː/ or /ɛ/</td><td>{{ "Mädchen"|guide_audio:"de" }}</td><td>Like English <em>bed</em>; longer in stressed syllables.</td></tr>
+                <tr><td>ö</td><td>/øː/ or /œ/</td><td>{{ "schön"|guide_audio:"de" }}</td><td>Say «اِ» with rounded lips.</td></tr>
+                <tr><td>ü</td><td>/yː/ or /ʏ/</td><td>{{ "über"|guide_audio:"de" }}</td><td>Say «ای» with rounded lips.</td></tr>
+                <tr><td>ch</td><td>/x/ or /ç/</td><td>{{ "Buch, ich"|guide_audio:"de" }}</td><td>After a/o/u it is a raspy «خ»; after e/i it is softer, like a whispered «ش» with the tongue high.</td></tr>
+                <tr><td>sch</td><td>/ʃ/</td><td>{{ "Schule"|guide_audio:"de" }}</td><td>Like «ش».</td></tr>
+                <tr><td>sp- / st-</td><td>/ʃp/ /ʃt/</td><td>{{ "Sprache, Stadt"|guide_audio:"de" }}</td><td>At the start of a word, s sounds like «ش».</td></tr>
+                <tr><td>z</td><td>/ts/</td><td>{{ "Zeit"|guide_audio:"de" }}</td><td>Like «تس», not English z.</td></tr>
+                <tr><td>w</td><td>/v/</td><td>{{ "Wasser"|guide_audio:"de" }}</td><td>Like English v; German v is often /f/.</td></tr>
+                <tr><td>v</td><td>/f/ or /v/</td><td>{{ "Vater, Vase"|guide_audio:"de" }}</td><td>Usually /f/ in native words.</td></tr>
+                <tr><td>ß</td><td>/s/</td><td>{{ "Straße"|guide_audio:"de" }}</td><td>Voiceless «س»; the vowel before it is usually long.</td></tr>
+                <tr><td>ei</td><td>/aɪ/</td><td>{{ "ein"|guide_audio:"de" }}</td><td>Like English <em>my</em>.</td></tr>
+                <tr><td>ie</td><td>/iː/</td><td>{{ "Liebe"|guide_audio:"de" }}</td><td>Like long «ای».</td></tr>
+                <tr><td>eu / äu</td><td>/ɔʏ/</td><td>{{ "neu, Häuser"|guide_audio:"de" }}</td><td>Like «اوی».</td></tr>
+                <tr><td>r</td><td>/ʁ/ or /ɐ/</td><td>{{ "rot, Vater"|guide_audio:"de" }}</td><td>At the start, a soft throat sound; at the end, a weak «ا».</td></tr>
+                <tr><td>ng</td><td>/ŋ/</td><td>{{ "singen"|guide_audio:"de" }}</td><td>Nasal like English <em>sing</em>.</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <p class="guide-note">German spelling is more regular than English: once you know the letter combinations above, most words are pronounced as written. German nouns are always capitalised, but that does not change pronunciation.</p>
+    </section>
+
+    <section class="guide-card">
+        <h3>7. A simple practice routine</h3>
+        <ol class="guide-list guide-numbered">
+            <li>Read the IPA slowly, one symbol at a time.</li>
+            <li>Play the audio and repeat immediately, without looking at the spelling.</li>
+            <li>Compare US and UK on the same word and notice the differences.</li>
+            <li>Record yourself if possible and compare the rhythm, not only the sounds.</li>
+            <li>Review the card again after one day, then after three days.</li>
+        </ol>
+        <p class="guide-note">🔒 {{ T.pronunciation_offline_note }}</p>
+    </section>
+
+    <section class="guide-card">
+        <h3>8. Intonation: the music of a sentence</h3>
+        <p class="guide-note">Stress is the strong syllable inside a word; intonation is the rise and fall of the voice across a whole phrase. The audio on your cards already contains natural stress and intonation — copy the melody, not only the sounds.</p>
+        <ul class="guide-list">
+            <li><strong>Falling ↘</strong> — statements, commands and wh-questions: <em>I live in Tehran.</em> / <em>Where do you live?</em></li>
+            <li><strong>Rising ↗</strong> — yes/no questions and polite requests: <em>Are you ready?</em> / <em>Could you help me?</em></li>
+            <li><strong>Fall–rise ↘↗</strong> — uncertainty, contrast or a polite “but”: <em>It’s possible…</em></li>
+            <li><strong>Sentence stress:</strong> content words (nouns, main verbs, adjectives, adverbs) are strong; articles, prepositions and auxiliary verbs are weak. <em>I want to <strong>GO</strong> home.</em></li>
+            <li><strong>Contrastive stress:</strong> move the strong beat to the information you are correcting. <em>I said <strong>BLUE</strong>, not black.</em></li>
+            <li><strong>Linking:</strong> in normal speech words join together: <em>an apple</em> sounds like “anapple”, and <em>want to</em> can become “wanna” in casual speech.</li>
+        </ul>
+        <p class="guide-note">Practice tip: listen once and hum only the melody, then say the sentence with the same rhythm. Record yourself and compare the shape of the voice, not just the individual sounds.</p>
+    </section>
+{% else %}
+    <header class="guide-hero">
+        <span class="guide-kicker">🔊 {{ T.pronunciation_guide }}</span>
+        <h2>صدا را بخوان، نه حروف را</h2>
+        <p>املای انگلیسی و آلمانی فونتیک نیست: یک حرف می‌تواند در کلمه‌های مختلف صداهای متفاوتی داشته باشد. این صفحه نمادهای IPA را که روی کارت‌ها می‌بینی، تفاوت تلفظ آمریکن و بریتیش و صداهای ویژهٔ آلمانی را توضیح می‌دهد. همهٔ فایل‌های صوتی روی همین سرور ذخیره شده‌اند و بدون اینترنت پخش می‌شوند.</p>
+    </header>
+
+    <section class="guide-card">
+        <h3>۱. چطور از کارت‌ها استفاده کنیم؟</h3>
+        <ul class="guide-list">
+            <li>دکمهٔ <strong>US</strong> تلفظ آمریکن و دکمهٔ <strong>UK</strong> تلفظ بریتیش کلمهٔ انگلیسی را پخش می‌کند.</li>
+            <li>دکمهٔ <strong>DE</strong> تلفظ آلمانی را پخش می‌کند. کارت آلمانی یک تلفظ استاندارد دارد.</li>
+            <li>دکمهٔ <strong>دلخواه</strong> فایل صوتی‌ای است که خود کاربر بارگذاری کرده است.</li>
+            <li>اگر تلفظ خودکار ساخته نشد یا صدای دیگری می‌خواهید، به <strong>همه کارت‌ها</strong> بروید و فایل MP3/WAV/OGG خود را زیر همان سمت کارت بارگذاری کنید. فایل روی همین سرور ذخیره می‌شود.</li>
+            <li>متنی که بین دو خط تیره است، مثل <span class="phonetic-chip"><span class="phonetic-accent">US</span> /ˈæp.əl/</span>، فونتیک IPA است. علامت <strong>ˈ</strong> جای تکیهٔ کلمه را نشان می‌دهد.</li>
+            <li>فقط سمتی از کارت که به زبان خارجی نوشته شده است فونتیک و تلفظ می‌گیرد؛ ترجمهٔ فارسی دست‌نخورده می‌ماند.</li>
+            <li>علامت تکیه روی هر کارت رنگی است: <span class="phonetic-chip"><span class="phonetic-accent">US</span> /<span class="ipa-stress">ˈ</span>æp.əl/</span>. تکیهٔ اصلی با رنگ تأکیدی و تکیهٔ فرعی <span class="ipa-secondary">ˌ</span> کم‌رنگ‌تر نمایش داده می‌شود.</li>
+        </ul>
+    </section>
+
+    <section class="guide-card">
+        <h3>۲. واکه‌های انگلیسی</h3>
+        <p class="guide-note">آمریکن و بریتیش برای بعضی واکه‌ها نماد متفاوت دارند. اول نماد را یاد بگیر، بعد به کلمه گوش بده.</p>
+        <div class="guide-table-wrap">
+        <table class="guide-table">
+            <thead><tr><th>IPA</th><th>مثال</th><th>نزدیک به فارسی</th><th>آمریکن / بریتیش</th></tr></thead>
+            <tbody>
+                <tr><td>/iː/</td><td>{{ "see"|guide_audio:"en" }}</td><td>«ای» کشیده</td><td>یکسان</td></tr>
+                <tr><td>/ɪ/</td><td>{{ "sit"|guide_audio:"en" }}</td><td>«ای» کوتاه و شل</td><td>یکسان</td></tr>
+                <tr><td>/e/</td><td>{{ "bed"|guide_audio:"en" }}</td><td>«اِ» کوتاه</td><td>یکسان</td></tr>
+                <tr><td>/æ/</td><td>{{ "cat"|guide_audio:"en" }}</td><td>«اَ» با دهان باز</td><td>آمریکن /æ/، بریتیش در بعضی کلمه‌ها /ɑː/</td></tr>
+                <tr><td>/ɑː/</td><td>{{ "father"|guide_audio:"en" }}</td><td>«آ» کشیده</td><td>یکسان</td></tr>
+                <tr><td>/ɒ/</td><td>{{ "hot"|guide_audio:"en" }}</td><td>«آ» کوتاه و گرد</td><td>بریتیش /ɒ/، آمریکن /ɑː/</td></tr>
+                <tr><td>/ɔː/</td><td>{{ "law"|guide_audio:"en" }}</td><td>«او» کشیده</td><td>یکسان</td></tr>
+                <tr><td>/ʊ/</td><td>{{ "book"|guide_audio:"en" }}</td><td>«او» کوتاه</td><td>یکسان</td></tr>
+                <tr><td>/uː/</td><td>{{ "food"|guide_audio:"en" }}</td><td>«او» کشیده</td><td>یکسان</td></tr>
+                <tr><td>/ʌ/</td><td>{{ "cup"|guide_audio:"en" }}</td><td>«آ/اَ» کوتاه و مرکزی</td><td>یکسان</td></tr>
+                <tr><td>/ə/</td><td>{{ "about"|guide_audio:"en" }}</td><td>صدای ضعیف «اِ» در هجای بی‌تکیه</td><td>یکسان</td></tr>
+                <tr><td>/ɜː/</td><td>{{ "bird"|guide_audio:"en" }}</td><td>«اِر» مرکزی بدون r قوی</td><td>آمریکن /ɝː/ با r</td></tr>
+                <tr><td>/eɪ/</td><td>{{ "day"|guide_audio:"en" }}</td><td>«اِی»</td><td>یکسان</td></tr>
+                <tr><td>/aɪ/</td><td>{{ "my"|guide_audio:"en" }}</td><td>«آی»</td><td>یکسان</td></tr>
+                <tr><td>/ɔɪ/</td><td>{{ "boy"|guide_audio:"en" }}</td><td>«اوی»</td><td>یکسان</td></tr>
+                <tr><td>/aʊ/</td><td>{{ "now"|guide_audio:"en" }}</td><td>«آو»</td><td>یکسان</td></tr>
+                <tr><td>/əʊ/</td><td>{{ "go"|guide_audio:"en" }}</td><td>«اُو»</td><td>بریتیش /əʊ/، آمریکن /oʊ/</td></tr>
+                <tr><td>/ɪə/</td><td>{{ "near"|guide_audio:"en" }}</td><td>«ای + اِ»</td><td>بریتیش؛ آمریکن معمولاً /ɪr/</td></tr>
+                <tr><td>/eə/</td><td>{{ "hair"|guide_audio:"en" }}</td><td>«اِ + اِ»</td><td>بریتیش؛ آمریکن معمولاً /er/</td></tr>
+                <tr><td>/ʊə/</td><td>{{ "tour"|guide_audio:"en" }}</td><td>«او + اِ»</td><td>بریتیش؛ آمریکن معمولاً /ʊr/</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="guide-card">
+        <h3>۳. صامت‌های انگلیسی که باید دقت کرد</h3>
+        <div class="guide-table-wrap">
+        <table class="guide-table">
+            <thead><tr><th>IPA</th><th>مثال</th><th>راهنما</th></tr></thead>
+            <tbody>
+                <tr><td>/θ/</td><td>{{ "think"|guide_audio:"en" }}</td><td>نوک زبان را بین دندان‌ها بگذار و هوا را بیرون بده. «س» یا «ت» نیست.</td></tr>
+                <tr><td>/ð/</td><td>{{ "this"|guide_audio:"en" }}</td><td>مثل /θ/ ولی با صدا. «ز» یا «د» نیست.</td></tr>
+                <tr><td>/ʃ/</td><td>{{ "ship"|guide_audio:"en" }}</td><td>مثل «ش».</td></tr>
+                <tr><td>/ʒ/</td><td>{{ "measure"|guide_audio:"en" }}</td><td>مثل «ژ» در «ژاله».</td></tr>
+                <tr><td>/tʃ/</td><td>{{ "chair"|guide_audio:"en" }}</td><td>مثل «چ».</td></tr>
+                <tr><td>/dʒ/</td><td>{{ "job"|guide_audio:"en" }}</td><td>مثل «ج».</td></tr>
+                <tr><td>/ŋ/</td><td>{{ "sing"|guide_audio:"en" }}</td><td>صدای خیشومی از انتهای دهان؛ «گ» سخت در آخر نداریم.</td></tr>
+                <tr><td>/w/</td><td>{{ "we"|guide_audio:"en" }}</td><td>لب‌ها را گرد کن و سریع باز کن؛ با /v/ فرق دارد.</td></tr>
+                <tr><td>/v/</td><td>{{ "very"|guide_audio:"en" }}</td><td>دندان بالا لب پایین را لمس کند و صدا بوزد.</td></tr>
+                <tr><td>/r/</td><td>{{ "red"|guide_audio:"en" }}</td><td>آمریکن: زبان را جمع کن بدون لمس سقف دهان. بریتیش: نرم‌تر و قبل از صامت اغلب خاموش.</td></tr>
+                <tr><td>/l/</td><td>{{ "light"|guide_audio:"en" }}</td><td>«ل» روشن در اول کلمه؛ «ل» سنگین‌تر در آخر کلمه.</td></tr>
+                <tr><td>/h/</td><td>{{ "hot"|guide_audio:"en" }}</td><td>دم واقعی هوا، مثل «ه». آن را حذف نکن.</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="guide-card">
+        <h3>۴. تفاوت‌های اصلی آمریکن و بریتیش</h3>
+        <ul class="guide-list">
+            <li><strong>حرف R:</strong> آمریکن /r/ را در <em>{{ "car"|guide_audio_compact:"en" }}</em>، <em>{{ "bird"|guide_audio_compact:"en" }}</em>، <em>{{ "teacher"|guide_audio_compact:"en" }}</em> تلفظ می‌کند. بریتیش معمولاً آن را در آخر هجا حذف می‌کند: /kɑː/، /bɜːd/، /ˈtiː.tʃə/.</li>
+            <li><strong>/æ/ در برابر /ɑː/:</strong> آمریکن <em>{{ "ask"|guide_audio_compact:"en" }}</em> /æsk/، بریتیش /ɑːsk/. آمریکن <em>{{ "dance"|guide_audio_compact:"en" }}</em> /dæns/، بریتیش /dɑːns/.</li>
+            <li><strong>/ɒ/ در برابر /ɑː/:</strong> آمریکن <em>{{ "hot"|guide_audio_compact:"en" }}</em> /hɑːt/، بریتیش /hɒt/. آمریکن <em>{{ "box"|guide_audio_compact:"en" }}</em> /bɑːks/، بریتیش /bɒks/.</li>
+            <li><strong>/oʊ/ در برابر /əʊ/:</strong> آمریکن <em>{{ "go"|guide_audio_compact:"en" }}</em> /ɡoʊ/، بریتیش /ɡəʊ/.</li>
+            <li><strong>T بین دو واکه:</strong> آمریکن /t/ را شبیه /d/ سریع تلفظ می‌کند: <em>{{ "water"|guide_audio_compact:"en" }}</em> /ˈwɔː.t̬ɚ/، <em>{{ "better"|guide_audio_compact:"en" }}</em> /ˈbe.t̬ɚ/. بریتیش /t/ واضح را نگه می‌دارد.</li>
+            <li><strong>واکه + r:</strong> آمریکن <em>{{ "near"|guide_audio_compact:"en" }}</em> /nɪr/، بریتیش /nɪə/؛ آمریکن <em>{{ "hair"|guide_audio_compact:"en" }}</em> /her/، بریتیش /heə/.</li>
+        </ul>
+        <p class="guide-note">دو دکمهٔ صوتی کارت انگلیسی به تو اجازه می‌دهند هر دو لهجه را مقایسه کنی. هیچ‌کدام «غلط» نیست؛ یک مدل را انتخاب کن و ثابت بمان.</p>
+    </section>
+
+    <section class="guide-card">
+        <h3>۵. هجا و تکیه</h3>
+        <ul class="guide-list">
+            <li>هر کلمه یک هجای قوی‌تر دارد. علامت <strong>ˈ</strong> در IPA قبل از آن می‌آید: <em>{{ "teacher"|guide_audio_compact:"en" }}</em> /ˈtiː.tʃər/، <em>{{ "begin"|guide_audio_compact:"en" }}</em> /bɪˈɡɪn/.</li>
+            <li>واکهٔ <strong>/ə/</strong> رایج‌ترین واکهٔ ضعیف است: <em>{{ "about"|guide_audio_compact:"en" }}</em> /əˈbaʊt/، <em>{{ "teacher"|guide_audio_compact:"en" }}</em> /ˈtiː.tʃər/.</li>
+            <li>کلمه‌های بلند گاهی تکیهٔ ثانویه با علامت <strong>ˌ</strong> دارند: <em>{{ "information"|guide_audio_compact:"en" }}</em> /ˌɪn.fəˈmeɪ.ʃən/.</li>
+            <li>تکیه می‌تواند معنی را عوض کند: <em>{{ "REcord|record"|guide_audio_compact:"en" }}</em> (اسم) در برابر <em>{{ "reCORD|record"|guide_audio_compact:"en" }}</em> (فعل).</li>
+            <li>روی کارت‌ها تکیهٔ اصلی <span class="ipa-stress">ˈ</span> با رنگ تأکیدی و تکیهٔ فرعی <span class="ipa-secondary">ˌ</span> با رنگ کم‌رنگ‌تر مشخص شده است تا ریتم کلمه در یک نگاه دیده شود.</li>
+        </ul>
+    </section>
+
+    <section class="guide-card">
+        <h3>۶. صداهای آلمانی</h3>
+        <div class="guide-table-wrap">
+        <table class="guide-table">
+            <thead><tr><th>املای آلمانی</th><th>IPA</th><th>مثال</th><th>راهنما</th></tr></thead>
+            <tbody>
+                <tr><td>ä</td><td>/ɛː/ یا /ɛ/</td><td>{{ "Mädchen"|guide_audio:"de" }}</td><td>مثل <em>bed</em> انگلیسی؛ در هجای تکیه‌دار کشیده‌تر.</td></tr>
+                <tr><td>ö</td><td>/øː/ یا /œ/</td><td>{{ "schön"|guide_audio:"de" }}</td><td>«اِ» را بگو ولی لب‌ها گرد باشد.</td></tr>
+                <tr><td>ü</td><td>/yː/ یا /ʏ/</td><td>{{ "über"|guide_audio:"de" }}</td><td>«ای» را بگو ولی لب‌ها گرد باشد.</td></tr>
+                <tr><td>ch</td><td>/x/ یا /ç/</td><td>{{ "Buch, ich"|guide_audio:"de" }}</td><td>بعد از a/o/u صدای «خ» خش‌دار؛ بعد از e/i نرم‌تر، شبیه «ش» با زبان بالا.</td></tr>
+                <tr><td>sch</td><td>/ʃ/</td><td>{{ "Schule"|guide_audio:"de" }}</td><td>مثل «ش».</td></tr>
+                <tr><td>sp- / st-</td><td>/ʃp/ /ʃt/</td><td>{{ "Sprache, Stadt"|guide_audio:"de" }}</td><td>در اول کلمه، s شبیه «ش» تلفظ می‌شود.</td></tr>
+                <tr><td>z</td><td>/ts/</td><td>{{ "Zeit"|guide_audio:"de" }}</td><td>مثل «تس»، نه z انگلیسی.</td></tr>
+                <tr><td>w</td><td>/v/</td><td>{{ "Wasser"|guide_audio:"de" }}</td><td>مثل v انگلیسی؛ حرف v آلمانی اغلب /f/ است.</td></tr>
+                <tr><td>v</td><td>/f/ یا /v/</td><td>{{ "Vater, Vase"|guide_audio:"de" }}</td><td>در کلمه‌های بومی معمولاً /f/.</td></tr>
+                <tr><td>ß</td><td>/s/</td><td>{{ "Straße"|guide_audio:"de" }}</td><td>«س» بی‌صدا؛ واکهٔ قبل از آن معمولاً کشیده است.</td></tr>
+                <tr><td>ei</td><td>/aɪ/</td><td>{{ "ein"|guide_audio:"de" }}</td><td>مثل <em>my</em> انگلیسی.</td></tr>
+                <tr><td>ie</td><td>/iː/</td><td>{{ "Liebe"|guide_audio:"de" }}</td><td>مثل «ای» کشیده.</td></tr>
+                <tr><td>eu / äu</td><td>/ɔʏ/</td><td>{{ "neu, Häuser"|guide_audio:"de" }}</td><td>مثل «اوی».</td></tr>
+                <tr><td>r</td><td>/ʁ/ یا /ɐ/</td><td>{{ "rot, Vater"|guide_audio:"de" }}</td><td>در اول کلمه صدای نرمِ گلو؛ در آخر کلمه «ا»ی ضعیف.</td></tr>
+                <tr><td>ng</td><td>/ŋ/</td><td>{{ "singen"|guide_audio:"de" }}</td><td>خیشومی مثل <em>sing</em> انگلیسی.</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <p class="guide-note">املای آلمانی از انگلیسی منظم‌تر است: وقتی ترکیب‌های بالا را یاد بگیری، بیشتر کلمه‌ها همان‌طور که نوشته می‌شوند تلفظ می‌شوند. اسم‌های آلمانی همیشه با حرف بزرگ نوشته می‌شوند، ولی این روی تلفظ اثری ندارد.</p>
+    </section>
+
+    <section class="guide-card">
+        <h3>۷. یک تمرین ساده</h3>
+        <ol class="guide-list guide-numbered">
+            <li>فونتیک را آهسته و نماد به نماد بخوان.</li>
+            <li>صدا را پخش کن و بلافاصله تکرار کن، بدون نگاه کردن به املای کلمه.</li>
+            <li>در یک کلمه، آمریکن و بریتیش را مقایسه کن و تفاوت را پیدا کن.</li>
+            <li>اگر می‌توانی صدای خودت را ضبط کن و ریتم را با اصل مقایسه کن، نه فقط صداها را.</li>
+            <li>کارت را یک روز بعد و سپس سه روز بعد دوباره مرور کن.</li>
+        </ol>
+        <p class="guide-note">🔒 {{ T.pronunciation_offline_note }}</p>
+    </section>
+
+    <section class="guide-card">
+        <h3>۸. آهنگ کلام (اینتونیشن): موسیقی جمله</h3>
+        <p class="guide-note">تکیه، هجای قوی درون یک کلمه است؛ اینتونیشن، بالا و پایین رفتن صدا در کل جمله است. صدای کارت‌ها تکیه و آهنگ طبیعی را دارد — آهنگ را تقلید کن، نه فقط صداها را.</p>
+        <ul class="guide-list">
+            <li><strong>نزولی ↘</strong> — جمله‌های خبری، دستوری و پرسش‌های wh: <em>I live in Tehran.</em> / <em>Where do you live?</em></li>
+            <li><strong>صعودی ↗</strong> — پرسش‌های بله/خیر و درخواست مؤدبانه: <em>Are you ready?</em> / <em>Could you help me?</em></li>
+            <li><strong>نزولی–صعودی ↘↗</strong> — تردید، تضاد یا «اما»ی مؤدبانه: <em>It’s possible…</em></li>
+            <li><strong>تکیهٔ جمله:</strong> کلمه‌های محتوایی (اسم، فعل اصلی، صفت، قید) قوی‌اند؛ حرف تعریف، حرف اضافه و فعل کمکی ضعیف. <em>I want to <strong>GO</strong> home.</em></li>
+            <li><strong>تکیهٔ تضادی:</strong> تکیه را روی اطلاعاتی ببر که می‌خواهی اصلاح کنی. <em>I said <strong>BLUE</strong>, not black.</em></li>
+            <li><strong>اتصال کلمه‌ها:</strong> در گفتار طبیعی کلمه‌ها به هم می‌چسبند: <em>an apple</em> شبیه «anapple» و <em>want to</em> در گفتار محاوره‌ای «wanna» شنیده می‌شود.</li>
+        </ul>
+        <p class="guide-note">تمرین: یک‌بار گوش کن و فقط آهنگ را زمزمه کن، بعد جمله را با همان ریتم بگو. صدای خودت را ضبط کن و شکل کلی صدا را با اصل مقایسه کن، نه فقط صداهای جداگانه را.</p>
+    </section>
+{% endif %}
+</div>
+{% endblock %}

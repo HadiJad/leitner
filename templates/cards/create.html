@@ -1,0 +1,113 @@
+{% extends 'base.html' %}{% load i18n_extras static %}
+{% block title %}{{ T.new_card }}{% endblock %}
+{% block content %}
+<div class="form-card">
+    <h2>{{ T.create_card_title }}</h2>
+    {% if user_boxes|length == 0 %}
+        <div class="notice">{{ T.need_box_first }}</div>
+        <a href="{% url 'cards:box_create' %}" class="btn-primary">+ {{ T.new_box }}</a>
+    {% else %}
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>{{ T.select_box }}</label>
+            <select name="leitner_box" id="leitnerBox" class="text-input">
+                {% for b in user_boxes %}
+                <option value="{{ b.pk }}" data-language="{{ b.language }}" {% if selected_box|stringformat:"s" == b.pk|stringformat:"s" %}selected{% endif %}>
+                    📦 {{ b.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>{{ T.card_language }}</label>
+            <select name="language" id="cardLanguage" class="text-input">
+                <option value="en" {% if selected_language == 'en' %}selected{% endif %}>🇬🇧 {{ T.lang_en }}</option>
+                <option value="de" {% if selected_language == 'de' %}selected{% endif %}>🇩🇪 {{ T.lang_de }}</option>
+                <option value="fa" {% if selected_language == 'fa' %}selected{% endif %}>🇮🇷 {{ T.lang_fa }}</option>
+            </select>
+            <p class="hint field-hint">{{ T.card_language_hint }}</p>
+        </div>
+        <div class="form-group">
+            <label for="frontInput">{{ T.front_label }}</label>
+            <textarea name="front" id="frontInput" required placeholder="{{ T.front_placeholder }}">{{ request.POST.front|default:'' }}</textarea>
+            {% include 'cards/_word_preview.html' with input_id='frontInput' %}
+        </div>
+        <div class="form-group">
+            <label for="backInput">{{ T.back_label }}</label>
+            <textarea name="back" id="backInput" required placeholder="{{ T.back_placeholder }}">{{ request.POST.back|default:'' }}</textarea>
+            {% include 'cards/_word_preview.html' with input_id='backInput' %}
+        </div>
+        <p class="hint field-hint">🔎 {{ T.lookup_hint }}</p>
+        <div class="audio-upload-grid" id="accentUploadGrid">
+            <div class="form-group accent-upload" data-accent="us">
+                <label>{{ T.front_us_audio_upload }}</label>
+                <input type="file" name="front_audio_us" accept="audio/*" class="file-input">
+            </div>
+            <div class="form-group accent-upload" data-accent="uk">
+                <label>{{ T.front_uk_audio_upload }}</label>
+                <input type="file" name="front_audio_uk" accept="audio/*" class="file-input">
+            </div>
+            <div class="form-group accent-upload" data-accent="de">
+                <label>{{ T.front_de_audio_upload }}</label>
+                <input type="file" name="front_audio_de" accept="audio/*" class="file-input">
+            </div>
+            <div class="form-group accent-upload" data-accent="us">
+                <label>{{ T.back_us_audio_upload }}</label>
+                <input type="file" name="back_audio_us" accept="audio/*" class="file-input">
+            </div>
+            <div class="form-group accent-upload" data-accent="uk">
+                <label>{{ T.back_uk_audio_upload }}</label>
+                <input type="file" name="back_audio_uk" accept="audio/*" class="file-input">
+            </div>
+            <div class="form-group accent-upload" data-accent="de">
+                <label>{{ T.back_de_audio_upload }}</label>
+                <input type="file" name="back_audio_de" accept="audio/*" class="file-input">
+            </div>
+        </div>
+        <p class="hint field-hint">{{ T.audio_upload_hint }}</p>
+        <p class="hint field-hint">🌐 {{ T.pronunciation_offline_note }}</p>
+        <div class="form-group checkbox-group">
+            <input type="checkbox" name="reverse" id="reverse" {% if request.POST.reverse %}checked{% endif %}>
+            <label for="reverse" style="margin:0">{{ T.reverse_label }}</label>
+        </div>
+        <button type="submit" class="btn-primary">{{ T.save }}</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/word-preview.js' %}"></script>
+<script>
+(function () {
+    // Selecting a box suggests that box's language for the new card.
+    const box = document.getElementById('leitnerBox');
+    const lang = document.getElementById('cardLanguage');
+    if (!box || !lang) return;
+
+    // Show only the upload inputs that belong to the chosen language:
+    // English -> US + UK, German -> DE, Persian -> no pronunciation upload.
+    const groups = Array.from(document.querySelectorAll('.accent-upload'));
+    function syncAccents() {
+        const allowed = lang.value === 'en' ? ['us', 'uk']
+                      : lang.value === 'de' ? ['de'] : [];
+        groups.forEach(function (group) {
+            group.style.display = allowed.indexOf(group.dataset.accent) !== -1 ? '' : 'none';
+        });
+    }
+
+    box.addEventListener('change', function () {
+        const option = box.options[box.selectedIndex];
+        const value = option && option.dataset.language;
+        if (value) {
+            lang.value = value;
+            syncAccents();
+            // Let the live pronunciation preview know the language changed.
+            lang.dispatchEvent(new Event('change'));
+        }
+    });
+    lang.addEventListener('change', syncAccents);
+    syncAccents();
+})();
+</script>
+{% endblock %}

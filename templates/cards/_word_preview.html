@@ -1,0 +1,20 @@
+<div class="word-preview" data-preview-input="{{ input_id }}"
+     data-lookup-url="{% url 'cards:api_word_pronunciation' %}"
+     data-loading="{{ T.lookup_loading }}"
+     data-online="{{ T.lookup_online }}"
+     data-offline="{{ T.lookup_offline }}"
+     data-empty="{{ T.lookup_empty }}"
+     data-ipa-hint="{{ T.ipa_hint }}"
+     data-intonation="{{ T.intonation }}"
+     data-intonation-hint="{{ T.intonation_hint }}"
+     data-play-us="{{ T.play_us }}"
+     data-play-uk="{{ T.play_uk }}"
+     data-play-de="{{ T.play_de }}"
+     hidden>
+    <div class="word-preview-head">
+        <span class="word-preview-title">{{ T.lookup_preview }}</span>
+        <span class="word-preview-word"></span>
+        <span class="word-preview-source"></span>
+    </div>
+    <div class="word-preview-body"></div>
+</div>

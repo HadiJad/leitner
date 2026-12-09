@@ -1,0 +1,12 @@
+{% load i18n_extras %}{% if phonetic or audio %}
+<div class="pronunciation" dir="ltr">
+    {% if phonetic.us %}<span class="phonetic-chip" title="{{ T.ipa_hint }}"><span class="phonetic-accent">US</span> /{{ phonetic.us|ipa_stress }}/</span>{% endif %}
+    {% if phonetic.uk %}<span class="phonetic-chip" title="{{ T.ipa_hint }}"><span class="phonetic-accent">UK</span> /{{ phonetic.uk|ipa_stress }}/</span>{% endif %}
+    {% if phonetic.de %}<span class="phonetic-chip" title="{{ T.ipa_hint }}"><span class="phonetic-accent">DE</span> /{{ phonetic.de|ipa_stress }}/</span>{% endif %}
+    {% if phonetic.us or phonetic.uk or phonetic.de %}<span class="phonetic-chip intonation-chip" title="{{ T.intonation_hint }}">🎵 {{ T.intonation }}</span>{% endif %}
+    {% if audio.us %}<button type="button" class="pronounce-btn" data-audio="{{ audio.us }}" title="{{ T.play_us }}" aria-label="{{ T.play_us }}">🔊 <span>US</span></button>{% endif %}
+    {% if audio.uk %}<button type="button" class="pronounce-btn" data-audio="{{ audio.uk }}" title="{{ T.play_uk }}" aria-label="{{ T.play_uk }}">🔊 <span>UK</span></button>{% endif %}
+    {% if audio.de %}<button type="button" class="pronounce-btn" data-audio="{{ audio.de }}" title="{{ T.play_de }}" aria-label="{{ T.play_de }}">🔊 <span>DE</span></button>{% endif %}
+    {% if audio.custom %}<button type="button" class="pronounce-btn is-custom" data-audio="{{ audio.custom }}" title="{{ T.play_custom }}" aria-label="{{ T.play_custom }}">🔊 <span>{{ T.custom_audio_short }}</span></button>{% endif %}
+</div>
+{% endif %}

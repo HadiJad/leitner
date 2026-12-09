@@ -1,0 +1,72 @@
+{% extends 'base.html' %}{% load i18n_extras %}
+{% block title %}{% if mode == 'create' %}{{ T.create_box_title }}{% else %}{{ T.edit_box_title }}{% endif %}{% endblock %}
+{% block content %}
+<div class="form-card">
+    {% if mode == 'create' %}
+    <h2>{{ T.create_box_title }}</h2>
+    <p class="hint" style="margin-bottom:1.25rem">{{ T.no_boxes_yet }}</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>{{ T.box_name_label }}</label>
+            <input type="text" name="name" required maxlength="120"
+                   placeholder="{{ T.box_name_placeholder }}" class="text-input">
+        </div>
+        <div class="form-group">
+            <label>{{ T.box_language }}</label>
+            <select name="language" class="text-input">
+                <option value="en" selected>🇬🇧 {{ T.lang_en }}</option>
+                <option value="de">🇩🇪 {{ T.lang_de }}</option>
+                <option value="fa">🇮🇷 {{ T.lang_fa }}</option>
+            </select>
+            <p class="hint field-hint">{{ T.box_language_hint }}</p>
+        </div>
+        <button type="submit" class="btn-primary">{{ T.save }}</button>
+    </form>
+    {% else %}
+    <h2>{{ T.edit_box_title }} — 📦 {{ lb.name }}</h2>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>{{ T.box_name_label }}</label>
+            <input type="text" name="name" required maxlength="120"
+                   value="{{ lb.name }}" class="text-input">
+        </div>
+        <div class="form-group">
+            <label>{{ T.box_language }}</label>
+            <select name="language" class="text-input">
+                <option value="en" {% if lb.language == 'en' %}selected{% endif %}>🇬🇧 {{ T.lang_en }}</option>
+                <option value="de" {% if lb.language == 'de' %}selected{% endif %}>🇩🇪 {{ T.lang_de }}</option>
+                <option value="fa" {% if lb.language == 'fa' %}selected{% endif %}>🇮🇷 {{ T.lang_fa }}</option>
+            </select>
+            <p class="hint field-hint">{{ T.box_language_hint }}</p>
+        </div>
+        <h3 class="section-title">{{ T.intervals_title }}</h3>
+        <p class="hint" style="margin-bottom:1rem">{{ T.interval_hint }}</p>
+        <div class="interval-grid">
+            <div class="form-group interval-item">
+                <label>{{ T.box }} 1 — {{ T.interval_when_1 }}</label>
+                <input type="number" name="interval_1" min="0" max="3650" value="{{ lb.interval_1 }}" class="text-input">
+            </div>
+            <div class="form-group interval-item">
+                <label>{{ T.box }} 2 — {{ T.interval_when_2 }}</label>
+                <input type="number" name="interval_2" min="0" max="3650" value="{{ lb.interval_2 }}" class="text-input">
+            </div>
+            <div class="form-group interval-item">
+                <label>{{ T.box }} 3 — {{ T.interval_when_3 }}</label>
+                <input type="number" name="interval_3" min="0" max="3650" value="{{ lb.interval_3 }}" class="text-input">
+            </div>
+            <div class="form-group interval-item">
+                <label>{{ T.box }} 4 — {{ T.interval_when_4 }}</label>
+                <input type="number" name="interval_4" min="0" max="3650" value="{{ lb.interval_4 }}" class="text-input">
+            </div>
+            <div class="form-group interval-item">
+                <label>{{ T.box }} 5 — {{ T.interval_when_5 }}</label>
+                <input type="number" name="interval_5" min="0" max="3650" value="{{ lb.interval_5 }}" class="text-input">
+            </div>
+        </div>
+        <button type="submit" class="btn-primary">{{ T.save_changes }}</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

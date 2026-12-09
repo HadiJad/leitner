@@ -1,0 +1,107 @@
+{% extends 'base.html' %}{% load static i18n i18n_extras %}
+{% block title %}{{ lb.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <a href="{% url 'cards:dashboard' %}" class="breadcrumb">← {{ T.back_to_boxes }}</a>
+        <h2 class="lbox-title">📦 {{ lb.name }}</h2>
+    </div>
+    <div class="page-head-actions">
+        <form method="post" action="{% url 'cards:fetch_pronunciations' %}" class="online-fetch-form">
+            {% csrf_token %}
+            <input type="hidden" name="box" value="{{ lb.pk }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn-secondary btn-sm"
+                    title="{{ T.online_fetch_hint }}">⬇️ {{ T.online_fetch_button }}</button>
+        </form>
+        <a href="{% url 'cards:box_settings' lb.pk %}" class="btn-secondary btn-sm">⚙ {{ T.box_settings }}</a>
+        <a href="{% url 'cards:create' %}?box={{ lb.pk }}" class="btn-primary btn-sm">+ {{ T.new_card }}</a>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat-card"><div class="stat-value">{{ total_cards }}</div><div class="stat-label">{{ T.box_total }}</div></div>
+    <div class="stat-card accent"><div class="stat-value">{{ total_due }}</div><div class="stat-label">{{ T.box_due }}</div></div>
+    <div class="stat-card"><div class="stat-value">{{ mastered }}</div><div class="stat-label">{{ T.mastered_count }}</div></div>
+</div>
+
+{% if total_cards == 0 %}
+    <div class="empty-state">
+        <h2>{{ T.box_empty }}</h2>
+        <a href="{% url 'cards:create' %}?box={{ lb.pk }}" class="btn-primary">+ {{ T.new_card }}</a>
+    </div>
+{% else %}
+    <div class="boxes">
+        {% for i, b in boxes.items %}
+        <div class="box" data-box-index="{{ i }}" data-due="{{ b.due }}">
+            <div class="box-header">
+                <span class="box-num">{{ T.box }} {{ i }}</span>
+                <span class="box-interval">{{ b.interval }} {{ T.days_short }}</span>
+            </div>
+            <div class="box-tray">
+                <div class="box-count">
+                    <span class="due-num">{{ b.due }}</span>
+                    <span class="total-num">/ {{ b.total }}</span>
+                </div>
+            </div>
+            {% if b.next_due %}<div class="box-next">{{ T.next_due }}: {{ b.next_due|fmt_dt:LANG }}</div>{% endif %}
+            <button class="box-btn" data-start="{{ i }}" {% if b.due == 0 %}disabled{% endif %}>
+                {% if b.due %}{{ T.start }} ({{ b.due }}){% else %}{{ T.empty }}{% endif %}
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="actions">
+        <button id="startAll" class="btn-primary" {% if total_due == 0 %}disabled{% endif %}>
+            🚀 {{ T.study_all }} ({{ total_due }})
+        </button>
+        <form id="resetForm" method="post" action="{% url 'cards:reset' %}" class="reset-form">
+            {% csrf_token %}
+            <input type="hidden" name="box" value="{{ lb.pk }}">
+            <button type="button" class="btn-secondary" id="resetOpen">↺ {{ T.reset }}</button>
+        </form>
+    </div>
+    <div id="resetDialog" class="modal-backdrop" role="dialog" aria-modal="true"
+         aria-labelledby="resetDialogTitle">
+        <div class="modal-box">
+            <h3 id="resetDialogTitle" class="modal-title">↺ {{ T.reset }}</h3>
+            <p class="modal-text">{{ T.reset_box_confirm }}</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" data-reset-cancel>{% trans "Cancel" %}</button>
+                <button type="submit" class="btn-primary" form="resetForm">{% trans "Confirm" %}</button>
+            </div>
+        </div>
+    </div>
+{% endif %}
+<div id="studyOverlay" class="overlay">
+    <div id="progress" class="progress-info"></div>
+    <div id="flyingCard" class="flying-card"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.BOX_ID = {{ lb.pk }};</script>
+<script src="{% static 'js/study.js' %}"></script>
+<script>
+(function () {
+    const openBtn = document.getElementById('resetOpen');
+    const dialog = document.getElementById('resetDialog');
+    if (!openBtn || !dialog) return;
+    const cancelBtn = dialog.querySelector('[data-reset-cancel]');
+    const close = () => {
+        dialog.classList.remove('active');
+        openBtn.focus();
+    };
+    openBtn.addEventListener('click', () => {
+        dialog.classList.add('active');
+        (cancelBtn || openBtn).focus();
+    });
+    if (cancelBtn) cancelBtn.addEventListener('click', close);
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) close();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && dialog.classList.contains('active')) close();
+    });
+})();
+</script>
+{% endblock %}

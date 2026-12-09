@@ -1,0 +1,159 @@
+{% extends 'base.html' %}{% load static i18n_extras %}
+{% block title %}{{ T.admin_panel }}{% endblock %}
+{% block content %}
+<div class="admin-header">
+    <h2>{{ T.admin_title }}</h2>
+    <p class="hint">{{ T.admin_hint }}</p>
+    <p class="hint"><a href="/admin/auth/user/add/" class="hint-link">➕ {{ T.create_user_hint }} →</a></p>
+</div>
+
+<h3 class="section-title">📦 {{ T.boxes_admin_title }} ({{ boxes_list|length }})</h3>
+<div class="table-wrap" style="margin-bottom:2rem">
+<table class="admin-table" data-tabletools>
+    <thead>
+        <tr>
+            <th>{{ T.leitner_box_col }}</th>
+            <th>{{ T.owner }}</th>
+            <th>{{ T.total_cards }}</th>
+            <th>{{ T.ready_to_review }}</th>
+            <th>{{ T.mastered_count }}</th>
+            <th>{{ T.created }}</th>
+            <th data-tt-skip>{{ T.actions }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in boxes_list %}
+        <tr>
+            <td class="cell-front">📦 {{ row.box.name }}</td>
+            <td class="cell-owner">{% if row.box.owner %}👤 {{ row.box.owner.username }}{% else %}—{% endif %}</td>
+            <td data-tt-value="{{ row.total }}">{{ row.total }}</td>
+            <td data-tt-value="{{ row.due }}">{{ row.due }}</td>
+            <td data-tt-value="{{ row.mastered }}">{{ row.mastered }}</td>
+            <td class="cell-dt" data-tt-value="{{ row.box.created_at|date:'Y-m-d H:i:s' }}">{{ row.box.created_at|fmt_dt:LANG }}</td>
+            <td>
+                <div class="admin-box-actions">
+                    <a class="btn-secondary btn-sm" href="{% url 'cards:box_detail' row.box.pk %}">{{ T.open_box }}</a>
+                    <a class="btn-secondary btn-sm" href="{% url 'cards:box_settings' row.box.pk %}">⚙</a>
+                </div>
+            </td>
+        </tr>
+        {% empty %}<tr data-tt-empty><td colspan="7">{{ T.no_cards }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="admin-actions">
+    <button id="startContinuous" class="btn-primary">⚡ {{ T.continuous_mode }}</button>
+    {% for i in "12345" %}
+        <button class="box-btn admin-box-btn" data-admin-box="{{ forloop.counter }}">
+            {{ T.study_this_box }} {{ forloop.counter }}
+        </button>
+    {% endfor %}
+</div>
+
+<h3 class="section-title">{{ T.all_cards_table }} ({{ cards|length }})</h3>
+<form method="get" class="filter-bar search-bar" style="margin-bottom:1rem">
+    <label for="lbFilter">{{ T.filter_by_box }}:</label>
+    <select name="lb" id="lbFilter" class="text-input" onchange="this.form.submit()">
+        <option value="">{{ T.all_boxes }}</option>
+        {% for b in all_boxes %}
+        <option value="{{ b.pk }}" {% if current_box and current_box.pk == b.pk %}selected{% endif %}>
+            📦 {{ b.name }} {% if b.owner %}({{ b.owner.username }}){% endif %}
+        </option>
+        {% endfor %}
+    </select>
+    <label for="adminSearch" class="visually-hidden">{{ T.search_cards }}</label>
+    <input type="search" name="q" id="adminSearch" class="text-input search-input"
+           value="{{ query }}" placeholder="{{ T.search_placeholder }}"
+           aria-label="{{ T.search_cards }}">
+    <button type="submit" class="btn-secondary btn-sm">🔎 {{ T.search_button }}</button>
+    {% if query %}<a href="{% url 'cards:admin_panel' %}{% if current_box %}?lb={{ current_box.pk }}{% endif %}"
+       class="btn-secondary btn-sm">{{ T.clear_search }}</a>{% endif %}
+</form>
+
+<div class="table-wrap">
+<table class="admin-table" data-tabletools>
+    <thead>
+        <tr>
+            <th>{{ T.front_short }}</th>
+            <th>{{ T.back_short }}</th>
+            <th>{{ T.owner }}</th>
+            <th>{{ T.leitner_box_col }}</th>
+            <th>{{ T.box_col }}</th>
+            <th>{{ T.due_at }}</th>
+            <th>{{ T.mastered_at }}</th>
+            <th>{{ T.status }}</th>
+            <th data-tt-skip>{{ T.actions }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for c in cards %}
+        <tr class="{% if c.mastered_at %}mastered-row{% endif %}">
+            <td class="cell-front">{{ c.front }}</td>
+            <td class="cell-back">{{ c.back }}</td>
+            <td class="cell-owner">{% if c.owner %}👤 {{ c.owner.username }}{% else %}—{% endif %}</td>
+            <td class="cell-owner">{% if c.leitner_box %}📦 {{ c.leitner_box.name }}{% else %}—{% endif %}</td>
+            <td data-tt-value="{{ c.box }}"><span class="box-badge">{{ c.box }}</span></td>
+            <td class="cell-dt" data-tt-value="{{ c.due_at|date:'Y-m-d H:i:s' }}">{{ c.due_at|fmt_dt:LANG }}</td>
+            <td class="cell-dt" data-tt-value="{{ c.mastered_at|date:'Y-m-d H:i:s' }}">{% if c.mastered_at %}{{ c.mastered_at|fmt_dt:LANG }}{% else %}—{% endif %}</td>
+            <td data-tt-value="{% if c.mastered_at %}1{% else %}0{% endif %}">{% if c.mastered_at %}<span class="master-badge">👑 {{ T.master_badge }}</span>{% else %}—{% endif %}</td>
+            <td>
+                <details class="inline-edit admin-edit">
+                    <summary>✏️ {{ T.edit_card }}</summary>
+                    <form method="post" action="{% url 'cards:edit' c.id %}" class="inline-edit-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <div class="form-group">
+                            <label for="admin-front-{{ c.id }}">{{ T.front_short }}</label>
+                            <textarea id="admin-front-{{ c.id }}" name="front" rows="2" required>{{ c.front }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-back-{{ c.id }}">{{ T.back_short }}</label>
+                            <textarea id="admin-back-{{ c.id }}" name="back" rows="2" required>{{ c.back }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-lang-{{ c.id }}">{{ T.card_language }}</label>
+                            <select id="admin-lang-{{ c.id }}" name="language" class="text-input">
+                                <option value="en" {% if c.language == 'en' %}selected{% endif %}>{{ T.lang_en }}</option>
+                                <option value="de" {% if c.language == 'de' %}selected{% endif %}>{{ T.lang_de }}</option>
+                                <option value="fa" {% if c.language == 'fa' %}selected{% endif %}>{{ T.lang_fa }}</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary btn-sm">{{ T.save_changes }}</button>
+                    </form>
+                </details>
+                <form method="post" action="{% url 'cards:admin_move_card' c.id %}" class="move-form">
+                    {% csrf_token %}
+                    <select name="box">
+                        {% for j in "12345" %}
+                            <option value="{{ forloop.counter }}" {% if c.box == forloop.counter %}selected{% endif %}>
+                                {{ T.box }} {{ forloop.counter }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">{{ T.move }}</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div id="studyOverlay" class="overlay">
+    <div id="progress" class="progress-info"></div>
+    <div id="flyingCard" class="flying-card"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.ADMIN_MODE = true;</script>
+<script>window.TT_I18N = {
+    clear: '{{ T.tt_clear|escapejs }}',
+    filter: '{{ T.tt_filter|escapejs }}',
+    noMatch: '{{ T.tt_no_match|escapejs }}',
+    sortHint: '{{ T.tt_sort_hint|escapejs }}'
+};</script>
+<script src="{% static 'js/tabletools.js' %}"></script>
+<script src="{% static 'js/study.js' %}"></script>
+{% endblock %}

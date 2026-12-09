@@ -1,0 +1,83 @@
+{% load i18n_extras %}
+<div class="audio-tools" data-audio-side="{{ side }}">
+    {% for accent in accents %}
+    {% with upload=uploads|dict_get:accent %}
+    <div class="audio-accent-row" data-accent="{{ accent }}">
+        <span class="audio-accent-label">{{ accent|upper }}</span>
+        {% if upload %}
+            <span class="audio-accent-state">🎤 {{ T.custom_audio_short }}</span>
+            <details class="audio-upload-inline">
+                <summary>🎤 {{ T.replace_audio }}</summary>
+                <form method="post"
+                      action="{% url 'cards:card_audio_upload_accent' card.id side accent %}"
+                      enctype="multipart/form-data" class="audio-upload-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="file" name="audio" accept="audio/*" required
+                           class="file-input file-input-sm" aria-label="{{ T.upload_audio }}">
+                    <button type="submit" class="btn-secondary btn-xs">{{ T.upload }}</button>
+                </form>
+                <form method="post"
+                      action="{% url 'cards:card_audio_upload_accent' card.id side accent %}"
+                      class="audio-remove-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="hidden" name="remove" value="1">
+                    <button type="submit" class="btn-danger btn-xs">{{ T.remove_audio }}</button>
+                </form>
+            </details>
+        {% elif has_audio|dict_get:accent %}
+            <details class="audio-upload-inline">
+                <summary>🎤 {{ T.add_my_audio }}</summary>
+                <form method="post"
+                      action="{% url 'cards:card_audio_upload_accent' card.id side accent %}"
+                      enctype="multipart/form-data" class="audio-upload-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="file" name="audio" accept="audio/*" required
+                           class="file-input file-input-sm" aria-label="{{ T.upload_audio }}">
+                    <button type="submit" class="btn-secondary btn-xs">{{ T.upload }}</button>
+                </form>
+            </details>
+        {% else %}
+            <span class="audio-missing-text">🎤 {{ T.no_audio_for_accent }}</span>
+            <form method="post"
+                  action="{% url 'cards:card_audio_upload_accent' card.id side accent %}"
+                  enctype="multipart/form-data" class="audio-upload-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="file" name="audio" accept="audio/*" required
+                       class="file-input file-input-sm" aria-label="{{ T.upload_audio }}">
+                <button type="submit" class="btn-secondary btn-xs">{{ T.upload_audio }}</button>
+            </form>
+        {% endif %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+
+    {% if custom %}
+    <div class="audio-accent-row" data-accent="custom">
+        <span class="audio-accent-label">{{ T.custom_audio_short }}</span>
+        <details class="audio-upload-inline">
+            <summary>🎤 {{ T.replace_audio }}</summary>
+            <form method="post"
+                  action="{% url 'cards:card_audio_upload' card.id side %}"
+                  enctype="multipart/form-data" class="audio-upload-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="file" name="audio" accept="audio/*" required
+                       class="file-input file-input-sm" aria-label="{{ T.upload_audio }}">
+                <button type="submit" class="btn-secondary btn-xs">{{ T.upload }}</button>
+            </form>
+        </details>
+        <form method="post"
+              action="{% url 'cards:card_audio_upload' card.id side %}"
+              class="audio-remove-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="remove" value="1">
+            <button type="submit" class="btn-danger btn-xs">{{ T.remove_audio }}</button>
+        </form>
+    </div>
+    {% endif %}
+</div>

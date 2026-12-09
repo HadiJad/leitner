@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: leitner\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Due at"
+msgstr "موعد مرور"
+
+msgid "Mastered at"
+msgstr "تاریخ تسلط"
+
+msgid "Language"
+msgstr "زبان"
+
+msgid "Confirm"
+msgstr "تایید"
+
+msgid "Cancel"
+msgstr "کنسل"
+
+msgid "You have been signed out."
+msgstr "از حساب خود خارج شدید."
+
+msgid "You have been signed out due to inactivity."
+msgstr "به دلیل عدم فعالیت از حساب خود خارج شدید."
