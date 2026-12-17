@@ -9,4 +9,6 @@ media/
 logs/
 *.pid
 .secret_key
+backups/
 .DS_Store
+wheels/

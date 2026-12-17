@@ -4,13 +4,15 @@ import tempfile
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from .models import Card, CardAudioUpload, LeitnerBox
 from .translations import TRANSLATIONS
-from . import pronunciation
+from . import geo, pronunciation
 
 
 class PronunciationTestBase(TestCase):
@@ -394,3 +396,200 @@ class WordPreviewTemplateTests(PronunciationTestBase):
         self.assertContains(response, 'js/word-preview.js')
         self.assertContains(
             response, reverse('cards:api_word_pronunciation'))
+
+
+class _FakeUrlOpen:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self, _limit=None):
+        return self.body
+
+
+class GeoIPTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_cdn_header_country_needs_no_lookup(self):
+        request = RequestFactory().get(
+            '/', REMOTE_ADDR='8.8.8.8', HTTP_CF_IPCOUNTRY='IR')
+        with mock.patch.object(geo, '_fetch_country') as fetch:
+            self.assertEqual(geo.country_for_request(request), 'IR')
+        fetch.assert_not_called()
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_client_ip_uses_public_forwarded_address(self):
+        request = RequestFactory().get(
+            '/', REMOTE_ADDR='127.0.0.1',
+            HTTP_X_FORWARDED_FOR='10.0.0.5, 8.8.8.8')
+        self.assertEqual(geo.client_ip(request), '8.8.8.8')
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_private_ip_is_ignored(self):
+        request = RequestFactory().get('/', REMOTE_ADDR='192.168.1.20')
+        self.assertIsNone(geo.client_ip(request))
+        with mock.patch.object(geo, '_fetch_country') as fetch:
+            self.assertIsNone(geo.country_for_request(request))
+        fetch.assert_not_called()
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_lookup_is_cached(self):
+        with mock.patch.object(geo, '_fetch_country', return_value='IR') as fetch:
+            self.assertEqual(geo.country_for_ip('8.8.8.8'), 'IR')
+            self.assertEqual(geo.country_for_ip('8.8.8.8'), 'IR')
+        fetch.assert_called_once_with('8.8.8.8')
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_fetch_parses_json_country_code(self):
+        body = b'{"success": true, "country_code": "US"}'
+        with mock.patch('urllib.request.urlopen',
+                        return_value=_FakeUrlOpen(body)):
+            self.assertEqual(geo._fetch_country('8.8.8.8'), 'US')
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_fetch_accepts_plain_country_code(self):
+        with mock.patch('urllib.request.urlopen',
+                        return_value=_FakeUrlOpen(b'de\n')):
+            self.assertEqual(geo._fetch_country('8.8.8.8'), 'DE')
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=True)
+    def test_failed_lookup_is_cached_as_empty(self):
+        with mock.patch.object(geo, '_fetch_country', return_value=None) as fetch:
+            self.assertIsNone(geo.country_for_ip('8.8.4.4'))
+            self.assertIsNone(geo.country_for_ip('8.8.4.4'))
+        fetch.assert_called_once()
+
+
+@override_settings(AUTO_LANGUAGE_BY_IP=True)
+class IPLanguageMiddlewareTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_iranian_ip_switches_to_persian(self):
+        with mock.patch('cards.geo.country_for_request', return_value='IR'):
+            response = self.client.get('/login/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies['lang'].value, 'fa')
+        self.assertEqual(response.cookies['django_language'].value, 'fa')
+        self.assertEqual(response.context['LANG'], 'fa')
+
+    def test_non_iranian_ip_switches_to_english(self):
+        with mock.patch('cards.geo.country_for_request', return_value='DE'):
+            response = self.client.get('/login/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies['lang'].value, 'en')
+        self.assertEqual(response.cookies['django_language'].value, 'en')
+        self.assertEqual(response.context['LANG'], 'en')
+
+    def test_manual_language_override_skips_detection(self):
+        self.client.cookies['lang_manual'] = '1'
+        self.client.cookies['lang'] = 'en'
+        self.client.cookies['django_language'] = 'en'
+        with mock.patch('cards.geo.country_for_request',
+                        return_value='IR') as detect:
+            response = self.client.get('/login/')
+        detect.assert_not_called()
+        self.assertEqual(response.context['LANG'], 'en')
+
+    def test_unknown_country_keeps_default_behaviour(self):
+        with mock.patch('cards.geo.country_for_request', return_value=None):
+            response = self.client.get('/login/')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('lang', response.cookies)
+        self.assertEqual(response.context['LANG'], 'fa')
+
+    @override_settings(AUTO_LANGUAGE_BY_IP=False)
+    def test_feature_can_be_disabled(self):
+        with mock.patch('cards.geo.country_for_request',
+                        return_value='US') as detect:
+            response = self.client.get('/login/')
+        detect.assert_not_called()
+        self.assertNotIn('lang', response.cookies)
+
+    def test_language_switcher_sets_manual_override(self):
+        response = self.client.get(
+            reverse('cards:set_lang'), {'lang': 'en', 'next': '/login/'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.cookies['lang_manual'].value, '1')
+        self.assertEqual(response.cookies['lang'].value, 'en')
+
+    def test_auto_mode_removes_manual_override(self):
+        self.client.cookies['lang_manual'] = '1'
+        self.client.cookies['lang'] = 'en'
+        self.client.cookies['django_language'] = 'en'
+        response = self.client.get(
+            reverse('cards:set_lang'), {'lang': 'auto', 'next': '/login/'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.cookies['lang_manual'].value, '')
+        self.assertEqual(response.cookies['lang'].value, '')
+
+
+@override_settings(AUTO_LANGUAGE_BY_IP=False)
+class PWATests(TestCase):
+    def test_manifest_is_language_aware(self):
+        self.client.cookies['lang_manual'] = '1'
+        self.client.cookies['django_language'] = 'fa'
+        self.client.cookies['lang'] = 'fa'
+        response = self.client.get(reverse('cards:manifest'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'],
+                         'application/manifest+json')
+        data = response.json()
+        self.assertEqual(data['display'], 'standalone')
+        self.assertEqual(data['scope'], '/')
+        self.assertEqual(data['lang'], 'fa')
+        self.assertEqual(data['dir'], 'rtl')
+        self.assertTrue(any(i['src'].endswith('icon-192.png')
+                            for i in data['icons']))
+        self.assertTrue(any(i.get('purpose') == 'maskable'
+                            for i in data['icons']))
+
+        self.client.cookies['django_language'] = 'en'
+        self.client.cookies['lang'] = 'en'
+        data_en = self.client.get(reverse('cards:manifest')).json()
+        self.assertEqual(data_en['lang'], 'en')
+        self.assertEqual(data_en['dir'], 'ltr')
+
+    def test_service_worker_is_root_scoped_and_public(self):
+        response = self.client.get(reverse('cards:service_worker'))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('javascript', response['Content-Type'])
+        self.assertEqual(response['Service-Worker-Allowed'], '/')
+        self.assertEqual(response['Cache-Control'],
+                         'no-cache, no-store, must-revalidate')
+        body = b''.join(response.streaming_content).decode('utf-8')
+        self.assertIn('CACHE_VERSION', body)
+        self.assertIn('offline.html', body)
+
+    def test_login_page_has_pwa_hooks(self):
+        response = self.client.get('/login/')
+        self.assertContains(response, 'rel="manifest"')
+        self.assertContains(response, reverse('cards:manifest'))
+        self.assertContains(response, 'apple-touch-icon')
+        self.assertContains(response, 'js/pwa.js')
+        self.assertContains(response, 'pwaInstallBtn')
+
+    def test_logged_in_base_has_pwa_hooks(self):
+        user = get_user_model().objects.create_user(
+            username='pwa-user', password='secret')
+        self.client.force_login(user)
+        response = self.client.get(reverse('cards:dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'rel="manifest"')
+        self.assertContains(response, reverse('cards:service_worker'))
+        self.assertContains(response, 'js/pwa.js')
+        self.assertContains(response, 'manifest.webmanifest')
+
+    def test_pwa_icons_are_collected_by_staticfiles(self):
+        for name in ('icons/icon-192.png', 'icons/icon-512.png',
+                     'icons/icon-maskable-512.png',
+                     'icons/apple-touch-icon.png',
+                     'offline.html', 'js/sw.js', 'js/pwa.js'):
+            self.assertIsNotNone(finders.find(name), name)

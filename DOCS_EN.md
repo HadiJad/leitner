@@ -3,15 +3,18 @@
 > The Persian version of this document is `DOCS_FA.md`.
 > This document describes the project **after the multi-box update, the
 > stats / filterable-tables update, the pronunciation update, the
-> card-editing / search / guide-audio update, and the live English-word
-> pronunciation update**: every user
+> card-editing / search / guide-audio update, the live English-word
+> pronunciation update, and the IP auto-language / PWA / safe-update
+> update**: every user
 > can own any number of independent Leitner boxes (one per learning goal),
 > each box with its own review schedule, plus login reminders, a staff panel
 > with full access, Excel-style per-column filtering/sorting on the admin
 > tables, a "total boxes" dashboard stat, a default `admin / admin+123`
-> account created by `install.sh`, and fully offline IPA phonetics,
-> US/UK/German pronunciation audio, visible stress/intonation marks, and
-> manual audio upload fallback.
+> account created by `install.sh`, fully offline IPA phonetics,
+> US/UK/German pronunciation audio, visible stress/intonation marks, manual
+> audio upload fallback, automatic Persian/English selection by visitor IP,
+> an installable mobile PWA, and `update.sh` for safe one-command GitHub
+> updates.
 
 ---
 
@@ -62,11 +65,12 @@ Deployment target: any Ubuntu server, started by `install.sh` via gunicorn
 ```
 leitner/
 ├── install.sh              # one-shot server installer; default admin creation
+├── update.sh               # safe GitHub updater (backups, reset source, reinstall)
 ├── start.sh / stop.sh      # gunicorn daemon control (uses venv/bin/gunicorn)
 ├── restart.sh / status.sh  # convenience wrappers
 ├── requirements.txt        # Django==4.2.30, whitenoise, gunicorn, jdatetime
 ├── manage.py
-├── .env                    # runtime config (port, hosts, workers); created from .env.example
+├── .env                    # runtime config (port, hosts, workers, geo/IP language); created from .env.example
 ├── .secret_key             # Django SECRET_KEY (created by install.sh, chmod 600)
 ├── db.sqlite3              # SQLite database (shipped with user's data)
 ├── leitner/                # Django project package
@@ -84,13 +88,16 @@ leitner/
 │   ├── management/commands/fetch_online_pronunciations.py  # online batch ★ pronunciation
 │   ├── admin.py            # admin registration + regenerate/download actions
 │   ├── context_processors.py  # injects LANG, T, is_admin into every template
-│   ├── middleware.py       # LanguageCookieMiddleware (legacy `lang` cookie sync)
+│   ├── middleware.py       # legacy cookie sync + IPLanguageMiddleware (IR->fa, others->en)
+│   ├── geo.py              # CDN header / cached HTTPS IP-country lookup
+│   ├── language_utils.py   # language cookie helpers + manual override marker
 │   ├── templatetags/i18n_extras.py  # `fmt_dt` filter (Jalali date for fa)
 │   └── migrations/         # 0001 initial, 0002 multi-box (+data migration),
 │                          # 0003 LeitnerBox Meta ordering, 0004 pronunciation,
 │                          # 0005 per-accent uploads (CardAudioUpload)
 ├── templates/
-│   ├── base.html           # topbar/nav/toolbar; loads theme.js + idle.js
+│   ├── base.html           # topbar/nav/toolbar; loads theme.js + idle.js + pwa.js
+│   ├── _pwa_head.html      # manifest / theme-color / apple-touch-icon meta
 │   ├── cards/
 │   │   ├── login.html
 │   │   ├── boxes.html      # box overview (dashboard) + total-boxes stat + reminders ★
@@ -110,7 +117,11 @@ leitner/
 │   ├── js/pronunciation.js # local audio playback (no internet)           ★ pronunciation
 │   ├── js/theme.js         # dark/light toggle (localStorage)
 │   ├── js/idle.js          # auto-logout on inactivity
-│   └── js/tabletools.js    # Excel-like filter/sort for /manage/ tables   ★ new
+│   ├── js/tabletools.js    # Excel-like filter/sort for /manage/ tables   ★ new
+│   ├── js/pwa.js           # service-worker registration + install button
+│   ├── js/sw.js            # root-scoped service worker (offline/static/audio caches)
+│   ├── icons/              # PWA 192/512/maskable/apple/favicon PNGs
+│   └── offline.html        # offline fallback page (bilingual)
 ├── media/                  # online + generated + uploaded audio (not in git)
 │   └── pronunciation/{online,generated,custom}/
 └── locale/fa/LC_MESSAGES/  # django.po/.mo for {% trans %} strings
@@ -1002,3 +1013,122 @@ No database change. On an existing install:
 The first two pronunciation commands only fill older cards/guide examples; new
 words are handled automatically. Tests: `./venv/bin/python manage.py test cards`
 (29 tests).
+
+---
+
+## 17. Update 9: automatic language by IP, PWA and safe `update.sh`
+
+### 17.1 Automatic language selection
+
+When a visitor opens the application:
+
+- an **Iranian IP** (`country == "IR"`) switches the UI to **Persian (`fa`)**
+  and `dir="rtl"`;
+- an IP from **any other country** switches the UI to **English (`en`)** and
+  `dir="ltr"`.
+
+Implementation (`cards/geo.py`, `cards/middleware.py`,
+`cards/language_utils.py`):
+
+1. `LanguageCookieMiddleware` keeps the legacy `lang` cookie and Django's
+   `django_language` cookie in sync.
+2. `IPLanguageMiddleware` runs **before** `LocaleMiddleware` so the language it
+   writes is active for templates, messages and JSON APIs of the same request.
+   It sets `request.COOKIES[LANGUAGE_COOKIE_NAME]` and `request.COOKIES['lang']`
+   and also writes both persistent cookies on the response.
+3. Country resolution order:
+   - Cloudflare/reverse-proxy headers: `CF-IPCountry`, `X-Country-Code`,
+     `X-GeoIP-Country-Code`, `X-GeoIP-Country` (no server network request);
+   - the visitor's public IP from `CF-Connecting-IP`, `X-Real-IP`,
+     `X-Forwarded-For` or `REMOTE_ADDR`, looked up via
+     `GEOIP_COUNTRY_URL` (default `https://ipwho.is/{ip}`, returns JSON
+     `country_code` or a bare two-letter code).
+4. Lookups are cached with Django's cache backend (`GEOIP_CACHE_SECONDS`,
+   default 7 days). Failures are cached as empty for
+   `GEOIP_FAILURE_CACHE_SECONDS` (default 1 hour) so an offline server does not
+   slow every request. Local/private IPs are never looked up and simply keep
+   the normal Django negotiation (`Accept-Language` / default `fa-ir`).
+5. **Manual override:** clicking the topbar language switch calls
+   `cards:set_lang` which sets `lang_manual=1` together with both language
+   cookies. While `lang_manual` exists, IP detection is skipped and the user's
+   choice wins. `/lang/set/?lang=auto&next=/` deletes the override and both
+   language cookies so the next request is detected from the IP again.
+
+Settings in `.env` / `settings.py`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AUTO_LANGUAGE_BY_IP` | `1` | Enable IP-based language selection |
+| `GEOIP_COUNTRY_URL` | `https://ipwho.is/{ip}` | HTTPS lookup endpoint with `{ip}` placeholder |
+| `GEOIP_TIMEOUT` | `2` | Seconds per lookup (clamped 0.5–10) |
+| `GEOIP_CACHE_SECONDS` | `604800` | Successful lookup TTL |
+| `GEOIP_FAILURE_CACHE_SECONDS` | `3600` | Failed lookup TTL |
+| `GEOIP_TRUST_PROXY_HEADERS` | `1` | Read real IP from proxy headers |
+
+### 17.2 PWA / mobile support
+
+- `GET /manifest.webmanifest` (`cards:manifest`, public): returns
+  `application/manifest+json` with `name`, `short_name`, localized
+  `lang`/`dir` (Persian RTL or English LTR), `display: standalone`, `scope: /`,
+  app icons and shortcuts for boxes/new card/all cards/pronunciation guide.
+- `GET /sw.js` (`cards:service_worker`, public): serves
+  `static/js/sw.js` from the **root** with `Service-Worker-Allowed: /`,
+  `Content-Type: application/javascript` and `Cache-Control: no-cache`.
+- `static/js/sw.js`: precaches local CSS/JS/icons/offline page; navigations are
+  network-first with `/static/offline.html` fallback; `/static/*` is
+  stale-while-revalidate; `/media/pronunciation/*` audio is cached on demand
+  (trimmed to 200 entries); authenticated HTML is **never** cached.
+- `templates/_pwa_head.html` is included by `base.html` and `cards/login.html`
+  and adds the manifest link, `theme-color`, `apple-mobile-web-app-*` meta and
+  apple touch icon. `static/js/pwa.js` registers the service worker and drives
+  the install button (`beforeinstallprompt`; iOS Safari shows an
+  Add-to-Home-Screen hint).
+- `static/icons/` contains 192/512/maskable/apple-touch/favicon PNGs.
+- Mobile CSS (end of `static/css/main.css`) adds safe-area padding, compact
+  topbar/nav, 2-column stats, single-column cards, full-width forms and
+  on-screen study-overlay buttons. Installability requires HTTPS or
+  `localhost` (browser rule); plain HTTP still works as a responsive site.
+
+No model or migration changes are needed for the language/PWA update.
+
+### 17.3 Safe updater: `update.sh`
+
+`./update.sh` updates an existing install from GitHub without harming data:
+
+1. validates/initializes git (`REPO_URL` default
+   `https://github.com/HadiJad/leitner.git`), fetches `origin main`
+   (overridable with `REMOTE` / `UPDATE_BRANCH`) **before** stopping the app;
+2. if the fetch fails, exits and leaves the running app untouched;
+3. saves uncommitted tracked-file changes as `backups/local-changes.*.patch`;
+4. stops Gunicorn, backs up `db.sqlite3`, `.env` and `.secret_key` into
+   `backups/`; `BACKUP_MEDIA=1` additionally archives `media/`;
+5. resets tracked files to the fetched commit (ignored `db.sqlite3`,
+   `media/`, `logs/`, `.env`, `.secret_key`, `backups/` are untouched);
+6. runs `install.sh` with `SKIP_OS_DEPS=1` and `SKIP_PRONUNCIATION=1` by
+   default (override to `0` when needed), which validates the venv, installs
+   requirements, runs checks/migrations/compilemessages/collectstatic, checks
+   the default admin and restarts + health-checks the service
+   (`AUTO_START=0` skips start).
+
+Useful options: `UPDATE_BRANCH`, `REPO_URL`, `BACKUP_MEDIA=1`,
+`AUTO_START=0`, `SKIP_OS_DEPS=0`, `SKIP_PRONUNCIATION=0`.
+
+### 17.4 New/changed files and tests
+
+| File | Purpose |
+|---|---|
+| `cards/geo.py` | Header/public-IP country resolution with caching |
+| `cards/language_utils.py` | Shared language cookie helpers + manual override |
+| `cards/middleware.py` | `IPLanguageMiddleware` before `LocaleMiddleware` |
+| `cards/views.py` | `pwa_manifest`, `service_worker`; `set_lang` manual/auto modes |
+| `cards/urls.py` | `/manifest.webmanifest`, `/sw.js` |
+| `cards/translations.py` | Install/PWA/description strings (fa/en) |
+| `leitner/settings.py` | Middleware entry + `AUTO_LANGUAGE_BY_IP` / `GEOIP_*` |
+| `templates/_pwa_head.html`, `base.html`, `cards/login.html` | PWA meta/scripts/install button |
+| `static/js/pwa.js`, `static/js/sw.js`, `static/offline.html` | PWA runtime |
+| `static/icons/*`, `static/css/main.css`, `static/js/theme.js` | Icons, mobile CSS, theme-color |
+| `.env.example`, `.gitignore`, `README.md`, `DOCS_*.md` | Config and documentation |
+| `update.sh` | Safe in-place updater |
+| `cards/tests.py` | `GeoIPTests`, `IPLanguageMiddlewareTests`, `PWATests` |
+
+Run the suite with `./venv/bin/python manage.py test cards` (48 tests).

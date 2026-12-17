@@ -2,6 +2,9 @@ from django.urls import path
 from . import views
 app_name = 'cards'
 urlpatterns = [
+    # PWA: root-scoped service worker + language-aware manifest
+    path('sw.js', views.service_worker, name='service_worker'),
+    path('manifest.webmanifest', views.pwa_manifest, name='manifest'),
     # Boxes: one Leitner box per learning goal
     path('', views.boxes, name='dashboard'),
     path('box/create/', views.box_create, name='box_create'),

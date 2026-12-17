@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils._os import safe_join
@@ -23,6 +24,7 @@ from django.contrib.auth.decorators import login_required
 from .models import (
     Card, CardAudioUpload, LeitnerBox, ACCENT_ORDER, INTERVALS, LANGUAGE_CODES,
 )
+from .language_utils import clear_language_override, set_language_cookies
 from .pronunciation import (
     apply_pronunciation, fetch_online_for_card, needs_online_download,
 )
@@ -890,15 +892,89 @@ class LoginWithReminderView(LoginView):
 
 def set_lang(request):
     lang = request.GET.get('lang') or request.POST.get('lang') or 'fa'
+    next_url = request.GET.get('next') or request.POST.get('next') or request.META.get('HTTP_REFERER') or '/'
+
+    # ``?lang=auto`` removes the manual override and lets the next request be
+    # detected from the visitor's IP again.
+    if lang == 'auto':
+        response = redirect(next_url)
+        return clear_language_override(response)
+
     if lang not in ('fa', 'en'):
         lang = 'fa'
-    next_url = request.GET.get('next') or request.POST.get('next') or request.META.get('HTTP_REFERER') or '/'
     translation.activate(lang)
     response = redirect(next_url)
-    response.set_cookie('lang', lang, max_age=365*24*3600, samesite='Lax')
-    from django.conf import settings
-    response.set_cookie(settings.LANGUAGE_COOKIE_NAME, lang,
-        max_age=365*24*3600, samesite='Lax')
+    return set_language_cookies(response, lang, manual=True)
+
+
+# ---------------------------------------------------------------------------
+# PWA: web app manifest + root-scoped service worker
+# ---------------------------------------------------------------------------
+
+def pwa_manifest(request):
+    """Language-aware web app manifest (Persian RTL / English LTR)."""
+    lang = _lang(request)
+    T = TRANSLATIONS[lang]
+    rtl = lang == 'fa'
+    icons = [
+        {'src': static('icons/icon-192.png'), 'sizes': '192x192',
+         'type': 'image/png', 'purpose': 'any'},
+        {'src': static('icons/icon-512.png'), 'sizes': '512x512',
+         'type': 'image/png', 'purpose': 'any'},
+        {'src': static('icons/icon-maskable-512.png'), 'sizes': '512x512',
+         'type': 'image/png', 'purpose': 'maskable'},
+    ]
+    shortcuts = [
+        {'name': T['my_boxes'], 'url': '/',
+         'icons': [{'src': static('icons/icon-192.png'),
+                    'sizes': '192x192', 'type': 'image/png'}]},
+        {'name': T['new_card'], 'url': '/create/',
+         'icons': [{'src': static('icons/icon-192.png'),
+                    'sizes': '192x192', 'type': 'image/png'}]},
+        {'name': T['all_cards'], 'url': '/list/',
+         'icons': [{'src': static('icons/icon-192.png'),
+                    'sizes': '192x192', 'type': 'image/png'}]},
+        {'name': T['pronunciation_guide'], 'url': '/pronunciation/',
+         'icons': [{'src': static('icons/icon-192.png'),
+                    'sizes': '192x192', 'type': 'image/png'}]},
+    ]
+    data = {
+        'id': '/',
+        'name': T['app_title'],
+        'short_name': 'Leitner',
+        'description': T['pwa_description'],
+        'lang': 'fa' if rtl else 'en',
+        'dir': 'rtl' if rtl else 'ltr',
+        'start_url': '/',
+        'scope': '/',
+        'display': 'standalone',
+        'display_override': ['standalone', 'minimal-ui'],
+        'orientation': 'any',
+        'background_color': '#0f172a',
+        'theme_color': '#1e1b4b',
+        'categories': ['education', 'productivity'],
+        'prefer_related_applications': False,
+        'icons': icons,
+        'shortcuts': shortcuts,
+    }
+    return JsonResponse(data, content_type='application/manifest+json')
+
+
+def service_worker(request):
+    """Serve the service worker from the site root.
+
+    A service worker can only control the whole site when it is served from
+    the root path (or with ``Service-Worker-Allowed``).  Serving it here also
+    guarantees the correct MIME type and avoids a stale cached copy.
+    """
+    path = settings.BASE_DIR / 'static' / 'js' / 'sw.js'
+    try:
+        handle = open(path, 'rb')
+    except OSError:
+        raise Http404
+    response = FileResponse(handle, content_type='application/javascript')
+    response['Service-Worker-Allowed'] = '/'
+    response['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     return response
 
 

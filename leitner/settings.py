@@ -23,6 +23,25 @@ def _env_list(name, default):
             if item.strip()]
 
 
+def _env_bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_int(name, default, minimum=None, maximum=None):
+    try:
+        value = int(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        value = default
+    if minimum is not None:
+        value = max(minimum, value)
+    if maximum is not None:
+        value = min(maximum, value)
+    return value
+
+
 _load_env_file(BASE_DIR / '.env')
 
 _secret_file = BASE_DIR / '.secret_key'
@@ -51,6 +70,9 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'cards.middleware.LanguageCookieMiddleware',
+    # Must run before LocaleMiddleware: it writes the detected language into
+    # the language cookies, which LocaleMiddleware then activates.
+    'cards.middleware.IPLanguageMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -96,6 +118,23 @@ LOCALE_PATHS = [BASE_DIR / 'locale']
 TIME_ZONE = 'Asia/Tehran'
 USE_I18N = True
 USE_TZ = True
+
+# --- Automatic language by visitor IP -------------------------------------
+# Iranian visitors get Persian; visitors from every other country get English.
+# A manual language switch stores `lang_manual` and disables this detection.
+AUTO_LANGUAGE_BY_IP = _env_bool('AUTO_LANGUAGE_BY_IP', True)
+GEOIP_COUNTRY_URL = os.environ.get(
+    'GEOIP_COUNTRY_URL', 'https://ipwho.is/{ip}')
+try:
+    GEOIP_TIMEOUT = float(os.environ.get('GEOIP_TIMEOUT', '2'))
+except (TypeError, ValueError):
+    GEOIP_TIMEOUT = 2.0
+GEOIP_TIMEOUT = max(0.5, min(10.0, GEOIP_TIMEOUT))
+GEOIP_CACHE_SECONDS = _env_int(
+    'GEOIP_CACHE_SECONDS', 7 * 24 * 3600, minimum=60)
+GEOIP_FAILURE_CACHE_SECONDS = _env_int(
+    'GEOIP_FAILURE_CACHE_SECONDS', 3600, minimum=60)
+GEOIP_TRUST_PROXY_HEADERS = _env_bool('GEOIP_TRUST_PROXY_HEADERS', True)
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']

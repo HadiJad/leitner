@@ -1,0 +1,10 @@
+{% load static %}
+{# PWA / mobile home-screen support. A service worker needs HTTPS (or localhost). #}
+<link rel="manifest" href="{% url 'cards:manifest' %}">
+<meta name="theme-color" content="#1e1b4b">
+<meta name="application-name" content="{{ T.app_title }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="{{ T.app_title }}">
+<link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">

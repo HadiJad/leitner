@@ -3,15 +3,17 @@
 > نسخه‌ی انگلیسی این سند در فایل `DOCS_EN.md` است.
 > این مستندات وضعیت پروژه را **بعد از بروزرسانی چندجعبه‌ای، بروزرسانی آمار و
 > جدول‌های قابل فیلتر، بروزرسانی تلفظ/فونتیک/اینتونیشن، بروزرسانی ویرایش
-> کارت/جستجو/تلفظ نمونه‌ها، و بروزرسانی پیش‌نمایش/دانلود خودکار تلفظ کلمه‌ی
-> انگلیسی** توصیف می‌کنند:
+> کارت/جستجو/تلفظ نمونه‌ها، بروزرسانی پیش‌نمایش/دانلود خودکار تلفظ کلمه‌ی
+> انگلیسی، و بروزرسانی تشخیص خودکار زبان با IP / PWA / آپدیت امن** توصیف می‌کنند:
 > هر کاربر می‌تواند تعداد دلخواه جعبه‌ی لایتنر مستقل (برای هر هدف یادگیری یک
 > جعبه) داشته باشد، هر جعبه زمان‌بندی مرور مخصوص خودش را دارد؛ به‌علاوه
 > یادآوری پاپ‌آپ هنگام ورود، پنل مدیریت با دسترسی کامل ادمین، جدول‌های
 > مدیریت با فیلتر/مرتب‌سازی سبک اکسل، آمار «کل جعبه‌ها» در داشبورد، ساخت
-> یوزر پیش‌فرض `admin / admin+123` توسط `install.sh`، و تولید کاملاً آفلاین
+> یوزر پیش‌فرض `admin / admin+123` توسط `install.sh`، تولید کاملاً آفلاین
 > فونتیک IPA، تلفظ صوتی آمریکن/بریتیش/آلمانی و نمایش تکیه و اینتونیشن روی
-> کارت‌ها (با امکان آپلود دستی صدا).
+> کارت‌ها (با امکان آپلود دستی صدا)، تغییر خودکار زبان فارسی/انگلیسی بر اساس
+> کشور IP بازدیدکننده، قابلیت نصب روی موبایل به‌صورت PWA، و اسکریپت
+> `update.sh` برای آپدیت ایمن از گیت‌هاب.
 
 ---
 
@@ -64,11 +66,12 @@
 ```
 leitner/
 ├── install.sh              # نصب‌کننده‌ی یک‌مرحله‌ای سرور + ساخت یوزر ادمین پیش‌فرض
+├── update.sh               # آپدیت امن از گیت‌هاب (بکاپ، ریست سورس، نصب مجدد)
 ├── start.sh / stop.sh      # کنترل دیمون gunicorn (با مسیر venv/bin/gunicorn)
 ├── restart.sh / status.sh  # اسکریپت‌های کمکی
 ├── requirements.txt        # Django==4.2.30، whitenoise، gunicorn، jdatetime
 ├── manage.py
-├── .env                    # تنظیمات زمان اجرا (پورت، hosts، workers) از .env.example
+├── .env                    # تنظیمات زمان اجرا (پورت، hosts، workers، زبان IP) از .env.example
 ├── .secret_key             # SECRET_KEY جنگو (ساخته‌شده توسط install.sh، chmod 600)
 ├── db.sqlite3              # دیتابیس (داده‌های کاربر همراه بسته ارسال می‌شود)
 ├── leitner/                # بسته‌ی پروژه‌ی جنگو
@@ -86,11 +89,14 @@ leitner/
 │   ├── management/commands/fetch_online_pronunciations.py  # دانلود اینترنتی ★ تلفظ
 │   ├── admin.py            # ثبت مدل‌ها در پنل جنگو + اکشن بازتولید/دانلود تلفظ
 │   ├── context_processors.py  # تزریق LANG و T و is_admin به همه‌ی قالب‌ها
-│   ├── middleware.py       # همگام‌سازی کوکی قدیمی lang با کوکی i18n جنگو
+│   ├── middleware.py       # همگام‌سازی کوکی قدیمی + IPLanguageMiddleware (IR→fa، بقیه→en)
+│   ├── geo.py              # تشخیص کشور از هدر CDN یا جستجوی HTTPS کش‌شده‌ی IP
+│   ├── language_utils.py   # هلپرهای کوکی زبان + نشانگر انتخاب دستی
 │   ├── templatetags/i18n_extras.py  # فیلتر fmt_dt (تاریخ شمسی برای fa)
 │   └── migrations/         # 0001 اولیه، 0002 چندجعبه‌ای (+دیتا مایگریشن)، 0003، 0004 تلفظ، 0005 آپلود لهجه‌ای
 ├── templates/
-│   ├── base.html           # منو/تولبار؛ theme.js و idle.js اینجا لود می‌شوند
+│   ├── base.html           # منو/تولبار؛ theme.js و idle.js و pwa.js اینجا لود می‌شوند
+│   ├── _pwa_head.html      # متاهای manifest / theme-color / apple-touch-icon
 │   ├── cards/
 │   │   ├── login.html
 │   │   ├── boxes.html      # صفحه‌ی جعبه‌ها (داشبورد) + آمار کل جعبه‌ها + پاپ‌آپ یادآوری  ★
@@ -110,7 +116,11 @@ leitner/
 │   ├── js/pronunciation.js # پخش فایل‌های صوتی محلی (بدون اینترنت)        ★ تلفظ
 │   ├── js/theme.js         # سوییچ تم (localStorage)
 │   ├── js/idle.js          # خروج خودکار هنگام بی‌کاری
-│   └── js/tabletools.js    # فیلتر/مرتب‌سازی اکسل‌گونه جدول‌های /manage/   ★ جدید
+│   ├── js/tabletools.js    # فیلتر/مرتب‌سازی اکسل‌گونه جدول‌های /manage/   ★ جدید
+│   ├── js/pwa.js           # ثبت service worker و دکمه‌ی نصب برنامه
+│   ├── js/sw.js            # سرویس‌ورکر ریشه‌ای (کش آفلاین/استاتیک/صدا)
+│   ├── icons/              # آیکون‌های PWA (۱۹۲/۵۱۲/maskable/apple/favicon)
+│   └── offline.html        # صفحه‌ی جایگزین آفلاین (دوزبانه)
 ├── media/                  # صداهای اینترنتی، تولیدشده و آپلودشده (خارج از git)
 │   └── pronunciation/{online,generated,custom}/
 └── locale/fa/LC_MESSAGES/  # django.po/.mo برای رشته‌های {% trans %}
@@ -989,3 +999,129 @@ GET /pronunciation/lookup/?word=hello&language=en
 دو دستور تلفظ فقط کارت‌ها/نمونه‌های قدیمی را پر می‌کنند؛ کلمه‌های جدید
 خودکار مدیریت می‌شوند. تست‌ها:
 `./venv/bin/python manage.py test cards` (۲۹ تست).
+
+---
+
+## ۱۷. بروزرسانی ۹: تشخیص خودکار زبان با IP، پشتیبانی PWA و آپدیت امن `update.sh`
+
+### ۱۷.۱ انتخاب خودکار زبان بر اساس کشور IP
+
+وقتی کاربر سامانه را باز می‌کند:
+
+- اگر IP او **ایران** باشد (`country == "IR"`) رابط کاربری به‌صورت خودکار
+  **فارسی (`fa`)** و `dir="rtl"` می‌شود؛
+- اگر IP او از **هر کشور دیگری** باشد رابط به‌صورت خودکار **انگلیسی (`en`)** و
+  `dir="ltr"` می‌شود.
+
+پیاده‌سازی در `cards/geo.py`، `cards/middleware.py` و
+`cards/language_utils.py`:
+
+1. `LanguageCookieMiddleware` کوکی قدیمی `lang` و کوکی `django_language` جنگو
+   را همگام نگه می‌دارد.
+2. `IPLanguageMiddleware` **قبل از** `LocaleMiddleware` اجرا می‌شود تا زبان
+   تشخیص‌داده‌شده در همان درخواست برای قالب‌ها، پیام‌ها و APIهای JSON فعال
+   باشد. این میدل‌ور `request.COOKIES[LANGUAGE_COOKIE_NAME]` و
+   `request.COOKIES['lang']` را ست می‌کند و هر دو کوکی ماندگار را روی پاسخ
+   نیز می‌نویسد.
+3. ترتیب تشخیص کشور:
+   - هدرهای Cloudflare/پروکسی معکوس: `CF-IPCountry`، `X-Country-Code`،
+     `X-GeoIP-Country-Code`، `X-GeoIP-Country` (بدون هیچ درخواست شبکه‌ای از
+     سرور)؛
+   - IP عمومی بازدیدکننده از `CF-Connecting-IP`، `X-Real-IP`،
+     `X-Forwarded-For` یا `REMOTE_ADDR` که با `GEOIP_COUNTRY_URL` (پیش‌فرض
+     `https://ipwho.is/{ip}` که JSON با `country_code` یا کد دوحرفی ساده
+     برمی‌گرداند) جستجو می‌شود.
+4. نتیجه‌ی جستجو در cache جنگو ذخیره می‌شود (`GEOIP_CACHE_SECONDS`، پیش‌فرض
+   ۷ روز). خطاها به‌صورت خالی برای `GEOIP_FAILURE_CACHE_SECONDS` (پیش‌فرض ۱
+   ساعت) کش می‌شوند تا سرور آفلاین هر درخواست را کند نکند. IPهای خصوصی/محلی
+   اصلاً جستجو نمی‌شوند و رفتار عادی جنگو (`Accept-Language` / پیش‌فرض
+   `fa-ir`) حفظ می‌شود.
+5. **انتخاب دستی:** کلیک روی دکمه‌ی تغییر زبان در نوار بالا،
+   `cards:set_lang` را صدا می‌زند که همراه با دو کوکی زبان، `lang_manual=1`
+   را هم ست می‌کند. تا وقتی `lang_manual` وجود دارد تشخیص IP نادیده گرفته
+   می‌شود و انتخاب کاربر اولویت دارد. مسیر
+   `/lang/set/?lang=auto&next=/` این انتخاب دستی و هر دو کوکی زبان را حذف
+   می‌کند تا درخواست بعدی دوباره از روی IP تشخیص داده شود.
+
+تنظیمات در `.env` / `settings.py`:
+
+| متغیر | پیش‌فرض | معنا |
+|---|---|---|
+| `AUTO_LANGUAGE_BY_IP` | `1` | فعال‌سازی تشخیص زبان با IP |
+| `GEOIP_COUNTRY_URL` | `https://ipwho.is/{ip}` | آدرس HTTPS با جای‌گذار `{ip}` |
+| `GEOIP_TIMEOUT` | `2` | ثانیه برای هر جستجو (محدود ۰.۵ تا ۱۰) |
+| `GEOIP_CACHE_SECONDS` | `604800` | مدت اعتبار نتیجه‌ی موفق |
+| `GEOIP_FAILURE_CACHE_SECONDS` | `3600` | مدت اعتبار نتیجه‌ی ناموفق |
+| `GEOIP_TRUST_PROXY_HEADERS` | `1` | خواندن IP واقعی از هدرهای پروکسی |
+
+### ۱۷.۲ پشتیبانی PWA و موبایل
+
+- `GET /manifest.webmanifest` (نام `cards:manifest`، عمومی): خروجی
+  `application/manifest+json` شامل `name`، `short_name`، `lang`/`dir`
+  متناسب با زبان فعال (فارسی RTL یا انگلیسی LTR)، `display: standalone`،
+  `scope: /`، آیکون‌ها و میان‌برهای جعبه‌ها/کارت جدید/همه کارت‌ها/راهنمای
+  تلفظ.
+- `GET /sw.js` (نام `cards:service_worker`، عمومی): فایل `static/js/sw.js`
+  را از **ریشه** با هدر `Service-Worker-Allowed: /`، نوع
+  `application/javascript` و `Cache-Control: no-cache` سرو می‌کند.
+- `static/js/sw.js`: فایل‌های CSS/JS/آیکون و صفحه‌ی آفلاین محلی را پیش‌کش
+  می‌کند؛ ناوبری‌ها network-first با جایگزین `/static/offline.html` هستند؛
+  `/static/*` به‌صورت stale-while-revalidate؛ صدای
+  `/media/pronunciation/*` هنگام اولین پخش کش می‌شود (حداکثر ۲۰۰ فایل)؛ و
+  صفحات HTML احراز هویت‌شده **هرگز** کش نمی‌شوند.
+- `templates/_pwa_head.html` در `base.html` و `cards/login.html` قرار گرفته و
+  لینک manifest، `theme-color`، متاهای `apple-mobile-web-app-*` و آیکون
+  اپل را اضافه می‌کند. `static/js/pwa.js` سرویس‌ورکر را ثبت و دکمه‌ی نصب را
+  مدیریت می‌کند (`beforeinstallprompt`؛ در Safari آیفون راهنمای Add to Home
+  Screen نمایش داده می‌شود).
+- `static/icons/` شامل آیکون‌های ۱۹۲/۵۱۲/maskable/apple-touch/favicon است.
+- استایل موبایل (انتهای `static/css/main.css`) padding ناحیه‌ی امن، نوار بالا
+  و منوی فشرده، آمار دوستونه، کارت‌های تک‌ستونه، فرم‌های تمام‌عرض و دکمه‌های
+  روی‌صفحه‌ی مطالعه را اضافه می‌کند. نصب PWA طبق قاعده‌ی مرورگرها به HTTPS یا
+  `localhost` نیاز دارد؛ روی HTTP ساده رابط موبایل همچنان کار می‌کند.
+
+این بروزرسانی مدل یا مایگریشن جدیدی ندارد.
+
+### ۱۷.۳ آپدیت‌کننده‌ی امن: `update.sh`
+
+`./update.sh` پروژه‌ی نصب‌شده را از گیت‌هاب بدون آسیب به داده‌ها آپدیت می‌کند:
+
+1. مخزن git را بررسی/مقداردهی اولیه می‌کند (`REPO_URL` پیش‌فرض
+   `https://github.com/HadiJad/leitner.git`) و **قبل از** توقف برنامه
+   `origin main` را fetch می‌کند (با `REMOTE` / `UPDATE_BRANCH` قابل تغییر)؛
+2. اگر fetch شکست بخورد، خارج می‌شود و برنامه‌ی در حال اجرا دست‌نخورده
+   می‌ماند؛
+3. تغییرات محلی فایل‌های تحت ردیابی را در
+   `backups/local-changes.*.patch` ذخیره می‌کند؛
+4. Gunicorn را متوقف و از `db.sqlite3`، `.env` و `.secret_key` در `backups/`
+   بکاپ می‌گیرد؛ با `BACKUP_MEDIA=1` از `media/` هم آرشیو می‌سازد؛
+5. فایل‌های تحت ردیابی را به کامیت دریافتی برمی‌گرداند (فایل‌های ignore شده‌ی
+   `db.sqlite3`، `media/`، `logs/`، `.env`، `.secret_key` و `backups/` دست
+   نمی‌خورند)؛
+6. `install.sh` را با `SKIP_OS_DEPS=1` و `SKIP_PRONUNCIATION=1` (قابل تغییر
+   به `0`) اجرا می‌کند: اعتبارسنجی venv، نصب وابستگی‌ها، check/migrate/
+   compilemessages/collectstatic، بررسی ادمین پیش‌فرض، و راه‌اندازی و
+   health-check سرویس (`AUTO_START=0` از راه‌اندازی صرف‌نظر می‌کند).
+
+گزینه‌های مفید: `UPDATE_BRANCH`، `REPO_URL`، `BACKUP_MEDIA=1`،
+`AUTO_START=0`، `SKIP_OS_DEPS=0`، `SKIP_PRONUNCIATION=0`.
+
+### ۱۷.۴ فایل‌های جدید/تغییرکرده و تست‌ها
+
+| فایل | نقش |
+|---|---|
+| `cards/geo.py` | تشخیص کشور از هدر یا IP عمومی با کش |
+| `cards/language_utils.py` | هلپرهای مشترک کوکی زبان + انتخاب دستی |
+| `cards/middleware.py` | `IPLanguageMiddleware` قبل از `LocaleMiddleware` |
+| `cards/views.py` | `pwa_manifest` و `service_worker`؛ حالت دستی/خودکار `set_lang` |
+| `cards/urls.py` | `/manifest.webmanifest` و `/sw.js` |
+| `cards/translations.py` | رشته‌های نصب/PWA/توضیح (fa/en) |
+| `leitner/settings.py` | ورودی middleware + تنظیمات `AUTO_LANGUAGE_BY_IP` / `GEOIP_*` |
+| `templates/_pwa_head.html`، `base.html`، `cards/login.html` | متا/اسکریپت PWA و دکمه‌ی نصب |
+| `static/js/pwa.js`، `static/js/sw.js`، `static/offline.html` | اجرای PWA |
+| `static/icons/*`، `static/css/main.css`، `static/js/theme.js` | آیکون‌ها، CSS موبایل، theme-color |
+| `.env.example`، `.gitignore`، `README.md`، `DOCS_*.md` | تنظیمات و مستندات |
+| `update.sh` | آپدیت‌کننده‌ی امن درجا |
+| `cards/tests.py` | `GeoIPTests`، `IPLanguageMiddlewareTests`، `PWATests` |
+
+اجرای تست‌ها: `./venv/bin/python manage.py test cards` (۴۸ تست).

@@ -924,3 +924,79 @@ th.tt-sorted.tt-desc { color: var(--accent2); }
     margin: 0; font-size: 0.78rem; color: var(--text-muted);
 }
 .word-preview-loading { opacity: 0.78; }
+
+/* ===== PWA / MOBILE APP ===== */
+/* `hidden` must win over component display rules (e.g. .icon-btn). */
+[hidden] { display: none !important; }
+
+body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-tap-highlight-color: rgba(139, 92, 246, 0.22);
+}
+.pwa-install-btn { color: var(--accent); }
+
+@media (max-width: 640px) {
+    .container { padding: 1rem max(0.85rem, env(safe-area-inset-left)) 1.5rem; }
+    .topbar {
+        gap: 0.6rem;
+        padding: calc(0.7rem + env(safe-area-inset-top, 0px)) 0.85rem 0.7rem;
+    }
+    .brand { font-size: 1.05rem; }
+    .topbar nav { gap: 0.35rem; }
+    .topbar nav a { padding: 0.45rem 0.65rem; font-size: 0.8rem; }
+    .toolbar { gap: 0.4rem; }
+    .toolbar .datetime-display { display: none; }
+    .user-display { max-width: 100px; font-size: 0.75rem; }
+    .icon-btn { width: 40px; height: 40px; }
+
+    .page-head { margin-bottom: 1rem; }
+    .page-head-actions { width: 100%; }
+    .page-head-actions > * { flex: 1 1 auto; }
+    .page-head-actions .btn-primary,
+    .page-head-actions .btn-secondary { text-align: center; }
+
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 1.25rem; }
+    .stat-card { padding: 0.9rem 0.6rem; border-radius: 14px; }
+    .stat-value { font-size: 1.8rem; }
+    .stat-label { font-size: 0.78rem; }
+
+    .box-cards, .cards-list { grid-template-columns: 1fr; }
+    .lbox { padding: 1rem; }
+    .lbox-actions .btn-primary,
+    .lbox-actions .btn-secondary,
+    .lbox-actions .btn-danger { flex: 1 1 auto; text-align: center; }
+
+    .filter-bar { gap: 0.45rem; }
+    .filter-bar label { width: 100%; }
+    .search-input { min-width: 0; flex: 1 1 100%; }
+    .online-fetch-form { width: 100%; }
+    .online-fetch-form button { width: 100%; }
+    .notice { font-size: 0.85rem; padding: 0.65rem 0.8rem; }
+
+    .modal-box { padding: 1.25rem; border-radius: 16px; }
+    .modal-actions { justify-content: stretch; }
+    .modal-actions .btn-primary,
+    .modal-actions .btn-secondary { flex: 1 1 auto; text-align: center; }
+
+    /* Study overlay: keep the answer card and ✓/✗ buttons on-screen. */
+    .flying-card { width: 92vw; height: 62vh; top: 44vh; }
+    .card-face { padding: 1.2rem; border-radius: 16px; }
+    .card-text { font-size: 1.25rem; }
+    .card-label { margin-bottom: 0.9rem; }
+    .card-hint { bottom: -42px; font-size: 0.8rem; }
+    .card-actions { bottom: -76px; gap: 1.5rem; }
+    .card-actions button { width: 60px; height: 60px; font-size: 1.65rem; }
+    .card-edit-btn { top: -46px; width: 38px; height: 38px; }
+
+    .login-topbar {
+        top: calc(0.7rem + env(safe-area-inset-top, 0px));
+        inset-inline-end: max(0.7rem, env(safe-area-inset-right));
+        gap: 0.4rem;
+    }
+    .login-card { padding: 1.75rem 1.25rem; border-radius: 18px; }
+}
+
+@media (max-width: 380px) {
+    .stats { grid-template-columns: 1fr; }
+    .user-display { display: none; }
+}

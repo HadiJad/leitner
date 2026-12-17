@@ -332,7 +332,7 @@ if admin:
         print(f'Assigned {n} ownerless cards and {m} ownerless boxes to {admin.username}')
 " 2>/dev/null || true
 
-chmod +x start.sh stop.sh restart.sh status.sh 2>/dev/null || true
+chmod +x install.sh update.sh start.sh stop.sh restart.sh status.sh make_offline_bundle.sh 2>/dev/null || true
 
 # --- Firewall --------------------------------------------------------------
 PORT_VALUE="${PORT:-8003}"
@@ -372,6 +372,7 @@ say "Start:   ./start.sh"
 say "Stop:    ./stop.sh"
 say "Restart: ./restart.sh"
 say "Status:  ./status.sh"
+say "Update:  ./update.sh   (latest code from GitHub, keeps database/media)"
 say ""
 say "Admin account (for /admin/ and /manage/):"
 if [ "$ADMIN_CREATED" = "1" ]; then

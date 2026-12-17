@@ -136,6 +136,12 @@ TRANSLATIONS = {
         'audio_uploaded': 'فایل صوتی تلفظ ذخیره شد.',
         'audio_removed': 'فایل صوتی دلخواه حذف شد.',
         'audio_file_required': 'برای بارگذاری، یک فایل صوتی انتخاب کنید.',
+        # --- PWA / mobile ---
+        'pwa_description': 'جعبه لایتنر برای مرور کارت‌ها؛ روی موبایل و دسکتاپ نصب می‌شود و پس از نصب مانند یک برنامه باز می‌شود.',
+        'install_app': 'نصب برنامه',
+        'install_hint': 'این برنامه را روی دستگاه نصب کنید و بدون مرورگر باز کنید.',
+        'pwa_ios_hint': 'در Safari دکمهٔ اشتراک‌گذاری را بزنید و «افزودن به صفحهٔ اصلی» را انتخاب کنید.',
+        'app_installed': 'برنامه روی دستگاه نصب شد.',
     },
     'en': {
         'app_title': 'Leitner Box', 'dashboard': 'Dashboard', 'new_card': 'New Card',
@@ -274,5 +280,11 @@ TRANSLATIONS = {
         'audio_uploaded': 'Pronunciation audio saved.',
         'audio_removed': 'Your uploaded audio was removed.',
         'audio_file_required': 'Choose an audio file to upload.',
+        # --- PWA / mobile ---
+        'pwa_description': 'A Leitner-box flashcard app for reviewing cards; install it on mobile and desktop and open it like a native app.',
+        'install_app': 'Install app',
+        'install_hint': 'Install this app on your device and open it without the browser.',
+        'pwa_ios_hint': 'In Safari, tap Share and choose “Add to Home Screen”.',
+        'app_installed': 'The app was installed on this device.',
     }
 }

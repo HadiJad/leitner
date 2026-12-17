@@ -6,6 +6,8 @@
         document.documentElement.setAttribute('data-theme', t);
         if (t === 'light') { if(sun) sun.style.display=''; if(moon) moon.style.display='none'; }
         else               { if(sun) sun.style.display='none'; if(moon) moon.style.display=''; }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', t === 'light' ? '#f8fafc' : '#1e1b4b');
     }
     apply(localStorage.getItem('theme') || 'dark');
     if (btn) btn.addEventListener('click', function(){

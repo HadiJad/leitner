@@ -12,6 +12,14 @@ then the fully offline `espeak-ng` engine fills anything that is missing.
 Every accent can also be uploaded manually (US and UK separately for English,
 DE for German), so the app keeps working on a LAN without internet.
 
+The interface language is also detected automatically from the visitor's IP
+country: Iranian IPs get Persian (`fa`) and every other country gets English
+(`en`); a manual switch in the topbar overrides this for that browser. The UI
+is installable as a **PWA** on Android/iOS/desktop (web app manifest, icons,
+root-scoped service worker, offline page and a mobile-friendly layout).
+`update.sh` safely pulls the latest code from GitHub and re-runs the idempotent
+installer while keeping `db.sqlite3`, `media/`, `.env` and `.secret_key`.
+
 Developer documentation: see `DOCS_FA.md` (Persian) and `DOCS_EN.md`
 (English) for a complete map of the codebase and how to extend it.
 
@@ -31,9 +39,16 @@ Developer documentation: see `DOCS_FA.md` (Persian) and `DOCS_EN.md`
 ## Fresh install
 
 ```bash
-# Put the project on the server, then:
+# Put the project on the server (or clone it from GitHub), then:
+git clone https://github.com/HadiJad/leitner.git leitner
 cd leitner
 ./install.sh
+```
+
+To update an existing clone later, simply run:
+
+```bash
+./update.sh
 ```
 
 The installer (idempotent — safe to re-run):
@@ -132,7 +147,24 @@ Users are created by an administrator at `/admin/auth/user/add/`. Tick
   have a “Download online pronunciations” button. It processes a small batch
   of cards that still lack an internet recording and can be clicked again for
   the rest.
-- **Separate manual uploads:** every card side on the **All Cards** page has
+- **Automatic language by IP:** opening the site from an Iranian IP switches
+  the UI to Persian; any other country switches it to English. Cloudflare /
+  reverse-proxy country headers are used when present, otherwise a cached
+  HTTPS lookup resolves the visitor IP (see `AUTO_LANGUAGE_BY_IP` and
+  `GEOIP_*` below). A manual language switch is remembered in the browser and
+  disables automatic detection; visit `/lang/set/?lang=auto&next=/` to remove
+  the override.
+- **PWA / mobile:** `/manifest.webmanifest` (language-aware, RTL/LTR), local
+  PNG icons, `/sw.js` root-scoped service worker (offline page, cached static
+  assets and cached pronunciation audio), install button, iOS Add-to-Home-Screen
+  hint, safe-area support and responsive mobile CSS. Installability requires
+  HTTPS (or `localhost`) as required by browsers; over plain HTTP the UI still
+  works but the browser will not enable the service worker/install prompt.
+- **One-click safe update:** `./update.sh` fetches the latest `main` from
+  GitHub, saves local changes as a patch, backs up the database and then runs
+  `install.sh` without touching `db.sqlite3`, `media/`, `.env` or
+  `.secret_key`.
+- **Different manual uploads:** every card side on the **All Cards** page has
   independent US, UK and DE upload / replace / remove controls. English cards
   can therefore have different American and British files, while German cards
   have one German file. This works even when neither the internet nor
@@ -250,6 +282,13 @@ PRONUNCIATION_ONLINE=1
 PRONUNCIATION_ONLINE_TIMEOUT=4
 PRONUNCIATION_FETCH_BATCH=8
 PRONUNCIATION_FETCH_SECONDS=20
+# Automatic UI language by IP country (IR -> fa, other countries -> en)
+AUTO_LANGUAGE_BY_IP=1
+GEOIP_COUNTRY_URL=https://ipwho.is/{ip}
+GEOIP_TIMEOUT=2
+GEOIP_CACHE_SECONDS=604800
+GEOIP_FAILURE_CACHE_SECONDS=3600
+GEOIP_TRUST_PROXY_HEADERS=1
 ```
 
 - `DJANGO_ALLOWED_HOSTS` — comma-separated host names. Keep `*` only if the
@@ -268,9 +307,45 @@ PRONUNCIATION_FETCH_SECONDS=20
 - `PRONUNCIATION_FETCH_SECONDS` — wall-clock budget for one click; the button
   stops early on a slow connection so the request never hits the Gunicorn
   timeout.
+- `AUTO_LANGUAGE_BY_IP=1` — enable automatic language selection by IP country
+  (Iran -> Persian, everywhere else -> English). Set to `0` to use only the
+  normal cookie / `Accept-Language` behaviour.
+- `GEOIP_COUNTRY_URL` — HTTPS endpoint with an `{ip}` placeholder returning a
+  JSON `country_code` (or a bare two-letter code). Default
+  `https://ipwho.is/{ip}`. Cloudflare's `CF-IPCountry` and reverse-proxy
+  `X-Country-Code` / `X-GeoIP-Country` headers are used first and need no
+  internet request on the server.
+- `GEOIP_TIMEOUT`, `GEOIP_CACHE_SECONDS`, `GEOIP_FAILURE_CACHE_SECONDS` —
+  lookup timeout and cache lifetimes. `GEOIP_TRUST_PROXY_HEADERS=1` reads the
+  client IP from `X-Forwarded-For` / `X-Real-IP` / `CF-Connecting-IP`.
 
 The secret key is stored in `.secret_key` (mode `600`) and is generated on
 first install. Back it up together with the database.
+
+## PWA on mobile
+
+The site is installable as a Progressive Web App:
+
+- `GET /manifest.webmanifest` returns a language-aware manifest (RTL Persian
+  or LTR English) with 192/512/maskable icons.
+- `GET /sw.js` serves the service worker from the root with
+  `Service-Worker-Allowed: /`. It precaches the local CSS/JS/icon assets,
+  answers navigations from the network and falls back to
+  `/static/offline.html` when offline, and caches pronunciation audio on
+  first play (up to 200 files).
+- The topbar install button appears when the browser fires
+  `beforeinstallprompt`; on iOS Safari it explains Share -> Add to Home Screen.
+- Authenticated HTML pages are never stored in the browser cache, so a shared
+  device cannot leak another user's cards.
+
+PWA installation/service workers require **HTTPS** (or `http://localhost`).
+For a public domain put the app behind an HTTPS reverse proxy (for example
+Caddy), then set the public origin in `.env`:
+
+```ini
+DJANGO_CSRF_TRUSTED_ORIGINS=https://leitner.example.com
+DJANGO_ALLOWED_HOSTS=leitner.example.com,localhost,127.0.0.1
+```
 
 ## Service commands
 
@@ -283,32 +358,68 @@ first install. Back it up together with the database.
 
 Logs are written to `logs/access.log` and `logs/error.log`.
 
-## Upgrade an existing install
+## Upgrade an existing install (safe updater)
+
+Run `update.sh` from the project directory on the server:
+
+```bash
+./update.sh
+```
+
+It is safe for live data:
+
+1. fetches the latest `main` from `origin` (GitHub) **before** stopping the app;
+2. stops Gunicorn only after the download succeeded;
+3. saves any local changes to tracked source files to a timestamped patch in
+   `backups/`;
+4. backs up `db.sqlite3` (and `.env` / `.secret_key`) to `backups/`; set
+   `BACKUP_MEDIA=1` to also archive `media/`;
+5. resets only tracked source files to the remote commit — `db.sqlite3`,
+   `media/`, `logs/`, `.env`, `.secret_key` and `backups/` are git-ignored and
+   stay untouched;
+6. runs `install.sh` (venv validation, requirements, migrations,
+   `collectstatic --clear`, default-admin check, health check and restart).
+
+Options: `UPDATE_BRANCH=main`, `AUTO_START=0`, `SKIP_OS_DEPS=0`,
+`SKIP_PRONUNCIATION=0`, `BACKUP_MEDIA=1`, `REPO_URL=...`. If the directory is
+not a git checkout yet, `update.sh` initializes it against
+`https://github.com/HadiJad/leitner.git` first.
+
+Manual equivalent (not recommended):
 
 ```bash
 git pull                 # or copy the new files over
-sudo apt install espeak-ng   # free offline pronunciation engine
+sudo apt install espeak-ng
 ./stop.sh
 source venv/bin/activate
 pip install -r requirements.txt
 python manage.py check
 python manage.py migrate
 python manage.py collectstatic --noinput --clear
-python manage.py fetch_online_pronunciations   # optional, internet first
+python manage.py fetch_online_pronunciations
 python manage.py generate_pronunciations --offline
-python manage.py fix_german_articles            # strip der/die/das/ein from pronunciation
-python manage.py generate_guide_audio --offline  # audio icons on /pronunciation/
+python manage.py fix_german_articles
+python manage.py generate_guide_audio --offline
 deactivate
 ./start.sh
 ```
 
 Back up `db.sqlite3` **and** `media/` before upgrading. Clearing
 `staticfiles/` with `--clear` removes stale CSS/JS from older versions and
-guarantees the new pronunciation styles and scripts are served. Migration
-`0005_cardaudioupload` adds the separate US/UK/DE upload table; existing
-generic uploads keep working. The card edit/search features and the live
-pronunciation preview need no new migration; they only add templates, views
-and static files (served correctly by the `collectstatic --clear` step).
+guarantees the new pronunciation/PWA styles and scripts are served.
+
+## Backup and restore
+
+```bash
+cp db.sqlite3 "db.backup.$(date +%Y%m%d_%H%M%S).sqlite3"
+tar -czf "media.backup.$(date +%Y%m%d_%H%M%S).tar.gz" media/
+```
+
+To restore, stop the app, replace `db.sqlite3` and `media/`, then start again.
+`install.sh` and `update.sh` make timestamped database backups in `backups/`
+automatically when they find an existing database. Generated pronunciation
+files can be recreated with `generate_pronunciations`; uploaded files live in
+`media/pronunciation/custom/` and should be kept.
 
 ## Backup and restore
 
@@ -390,15 +501,18 @@ Replace `/opt/leitner` and `leitner` with your actual path and service user.
 
 ```text
 cards/        models (LeitnerBox + Card + CardAudioUpload), views, APIs,
-              translations, online + offline pronunciation engines
+              translations, online + offline pronunciation engines,
+              geo.py / language_utils.py / middleware.py (IP language + PWA)
 templates/    boxes overview, box detail/settings, cards, admin panel,
-              pronunciation guide
-static/       CSS, study.js, local Vazirmatn + IPA fonts, SVG icon, audio playback
+              pronunciation guide, _pwa_head.html
+static/       CSS, study.js, pwa.js, sw.js, local Vazirmatn + IPA fonts,
+              SVG icon, PWA icons/, offline.html, audio playback
 media/        generated + online + uploaded pronunciation audio (not in git)
 locale/fa/    Persian Django .po/.mo files
 DOCS_FA.md    developer documentation (Persian)
 DOCS_EN.md    developer documentation (English)
 install.sh    fresh-server installer (OS deps incl. espeak-ng, venv validation)
+update.sh     safe GitHub updater (backups, patch, reset source, reinstall)
 make_offline_bundle.sh  downloads ./wheels for a fully offline install
 start.sh      Gunicorn service helpers
 ```
